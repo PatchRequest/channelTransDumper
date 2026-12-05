@@ -14,9 +14,10 @@ from mcp.server.mcpserver.exceptions import ToolError
 from . import search, spelling
 from .db import DatabaseError, connect_read_only
 from .embedding import LocalEmbedder
+from .rerank import RerankError, Reranker
 
 
-def build_server(db_path: Path) -> MCPServer:
+def build_server(db_path: Path, reranker: Reranker | None = None) -> MCPServer:
     server = MCPServer(
         "channeltrans",
         instructions=(
@@ -52,7 +53,7 @@ def build_server(db_path: Path) -> MCPServer:
                 yield conn
             finally:
                 conn.close()
-        except (DatabaseError, search.QueryError) as exc:
+        except (DatabaseError, search.QueryError, RerankError) as exc:
             raise ToolError(str(exc)) from exc
 
     @server.tool()
@@ -94,12 +95,14 @@ def build_server(db_path: Path) -> MCPServer:
 
         For each hit, text_match tells whether the terms of some query occur literally,
         and semantic_similarity (0–1, the best over all queries; null if not among the
-        semantically nearest) how close it is in meaning.
+        semantically nearest) how close it is in meaning. rerank_score (0–2) is set when
+        the server runs with reranking: a relevance model then re-sorts the first 100
+        hits of the ranking, and 2 means the passage gives what the queries ask for.
         """
         with connection() as conn:
             return search.search_passages(
                 conn, embedder, queries, channel=channel, since=since, until=until,
-                match=match, limit=limit, offset=offset,
+                match=match, limit=limit, offset=offset, reranker=reranker,
             )
 
     @server.tool()

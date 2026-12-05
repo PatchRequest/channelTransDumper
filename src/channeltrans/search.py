@@ -10,6 +10,7 @@ from datetime import date
 from typing import Any, Literal
 
 from .embedding import Embedder
+from .rerank import Reranker
 
 MAX_LIMIT = 50
 MAX_QUERIES = 5
@@ -18,6 +19,8 @@ MAX_TERMS = 20
 # candidates from each list, so the fused ranking does not depend on the page asked
 # for and consecutive pages neither repeat nor skip passages.
 MAX_DEPTH = 1000
+# With a reranker, the relevance model re-sorts this many hits at the top of the ranking.
+RERANK_DEPTH = 100
 # Customary damping constant of reciprocal rank fusion.
 _RRF_K = 60
 
@@ -114,6 +117,7 @@ def search_passages(
     match: Match = "all",
     limit: int = 10,
     offset: int = 0,
+    reranker: Reranker | None = None,
 ) -> list[dict[str, Any]]:
     """Hybrid search: full text and semantic similarity, fused into one ranking.
 
@@ -127,6 +131,10 @@ def search_passages(
     Passages repeating speech from a better-ranked hit of another video (see
     duplicates.py) are folded into that hit and listed under ``duplicates``, so each
     page shows distinct statements without hiding where else they were said.
+
+    With a ``reranker``, the first ``RERANK_DEPTH`` hits are re-sorted by its relevance
+    score (``rerank_score``); hits further down keep their place. That sends the queries
+    and those passages to the reranker's service.
     """
     queries = [query for query in queries if query.strip()]
     if not 1 <= len(queries) <= MAX_QUERIES:
@@ -148,12 +156,18 @@ def search_passages(
         for passage_id, similarity in semantic.items():
             similarities[passage_id] = max(similarity, similarities.get(passage_id, 0.0))
 
-    groups = collapse_duplicates(conn, fuse_rankings(rankings))
-    page = list(groups.items())[offset : offset + limit]
-    if not page:
+    folded = collapse_duplicates(conn, fuse_rankings(rankings))
+    heads = list(folded)
+    rerank_scores: dict[int, float] = {}
+    if reranker is not None and offset < RERANK_DEPTH:
+        rerank_scores = _rerank_scores(conn, reranker, queries, heads[:RERANK_DEPTH])
+        # Stable sort: equal scores keep the fused order.
+        heads[:RERANK_DEPTH] = sorted(
+            heads[:RERANK_DEPTH], key=lambda passage_id: -rerank_scores[passage_id]
+        )
+    best = heads[offset : offset + limit]
+    if not best:
         return []
-    best = [head for head, _ in page]
-    folded = {head: members for head, members in page}
 
     rows = conn.execute(
         f"""SELECT {_PASSAGE_COLUMNS} FROM passages p {_PASSAGE_JOINS}
@@ -166,10 +180,26 @@ def search_passages(
         | {
             "text_match": passage_id in text_matches,
             "semantic_similarity": similarities.get(passage_id),
+            "rerank_score": rerank_scores.get(passage_id),
             "duplicates": _duplicate_refs(conn, folded[passage_id]),
         }
         for passage_id in best
     ]
+
+
+def _rerank_scores(
+    conn: sqlite3.Connection, reranker: Reranker, queries: Sequence[str], passage_ids: list[int]
+) -> dict[int, float]:
+    if not passage_ids:
+        return {}
+    rows = conn.execute(
+        f"""SELECT p.id, v.title, p.text FROM passages p JOIN videos v ON v.id = p.video_id
+            WHERE p.id IN ({",".join("?" * len(passage_ids))})""",
+        passage_ids,
+    )
+    passages = {row[0]: (row[1], row[2]) for row in rows}
+    scores = reranker.score(queries, [passages[passage_id] for passage_id in passage_ids])
+    return dict(zip(passage_ids, scores, strict=True))
 
 
 def collapse_duplicates(conn: sqlite3.Connection, ranking: list[int]) -> dict[int, list[int]]:

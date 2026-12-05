@@ -18,7 +18,8 @@ yt-dlp needs a JavaScript runtime for YouTube: `node` or `deno` on the `PATH`.
 
 The first `sync` or `search` downloads the embedding model `google/embeddinggemma-300m`
 (about 1.2 GB) once into `~/.channeltrans/models`. After that it runs locally;
-transcripts and search queries never leave the machine.
+transcripts and search queries never leave the machine, unless you switch on
+[reranking](#reranking-optional).
 
 ## Capturing a channel
 
@@ -79,6 +80,7 @@ Everything lives under `~/.channeltrans/`:
 | ---- | ------- | --------------- |
 | `transcripts.db` | the database (two channels with ~900 videos: about 125 MB) | no – it is the data |
 | `transcripts.db.lock` | lock file of `sync`/`reindex` | yes, when no run is active |
+| `transcripts.db.rerank-cache` | relevance scores of reranked searches (only with `--rerank`) | yes; a repeated search may then order its first hits slightly differently |
 | `models/` | embedding model cache (about 1.2 GB) | yes; downloaded again on next use |
 | `snapshots/` | frozen copies for the benchmark (see `benchmark/README.md`) | yes, except the one the recorded results refer to |
 
@@ -130,6 +132,28 @@ found for "goshawk" from 48 to 100 %, "caracara" from 71 to 100 % and "ferrugino
 from 89 to 100 %; for names with few misspellings it changes little. Its precision is
 not measured: the agent also accepted a few sound-alikes ("burnout" for barn owl).
 
+### Reranking (optional)
+
+```bash
+export OPENROUTER_API_KEY=...
+uv run channeltrans search --rerank "how do I stop my hawk screaming"
+```
+
+With `--rerank` (or `CHANNELTRANS_RERANK=1`) a hosted relevance model
+(`typesafe/jev-1.13` through OpenRouter's Decisions API) grades the first 100 hits of the
+ranking against the queries and re-sorts them; each hit then carries its `rerank_score`
+(0 = not relevant, 2 = gives what was asked for). Hits beyond the first 100 keep
+their place.
+
+It is off by default because it gives up the local operation: every reranked search
+sends its queries and those 100 passages (video title and text) to OpenRouter, needs
+network access and an API key, and adds about a second and roughly $0.002 per search.
+The endpoint is in alpha and, at the time of writing, not available through
+OpenRouter's EU routing. If the model cannot be reached, the search fails with an error
+instead of silently returning the unranked order. The model does not answer exactly
+the same twice, so scores are stored in `transcripts.db.rerank-cache`: pages of one
+search and repeated searches see the same order.
+
 ## Search quality
 
 Measured with the benchmark in `benchmark/` (65 cases on two falconry channels, about
@@ -156,6 +180,9 @@ shorts filter), are in `benchmark/RESULTS.md`.
 ```bash
 claude mcp add channeltrans -- uv run --directory /path/to/channelTransDumper channeltrans mcp
 ```
+
+Append `--rerank` to serve reranked searches (see [Reranking](#reranking-optional));
+the server then needs `OPENROUTER_API_KEY` in its environment.
 
 Tools: `list_channels`, `search_transcripts`, `find_mentions`, `suggest_spellings`,
 `get_passage_context`, `get_video_transcript`, `list_videos`. The server opens the

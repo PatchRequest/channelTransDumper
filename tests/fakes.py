@@ -54,5 +54,22 @@ class FakeEmbedder:
         return self._vector(query)
 
 
+class FakeReranker:
+    """Scores a passage by the grade listed for a word of its text (default 0)."""
+
+    identity = "fake"
+
+    def __init__(self, grades: dict[str, float] | None = None):
+        self.grades = grades or {}
+        self.calls: list[tuple[list[str], list[tuple[str, str]]]] = []
+
+    def score(self, queries, passages) -> list[float]:
+        self.calls.append((list(queries), list(passages)))
+        return [
+            max((grade for word, grade in self.grades.items() if word in text), default=0.0)
+            for _, text in passages
+        ]
+
+
 EMBEDDER = FakeEmbedder()
 OPTIONS = ingest.SyncOptions(delay_s=0)

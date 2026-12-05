@@ -39,8 +39,8 @@ schema) and delete the old one. The results recorded so far refer to
 
 ## Judging rubric
 
-Grades are given by LLM judges (one model for all rounds, so rounds stay comparable)
-reading the passage text only; the video title is context, not evidence. Transcripts
+Grades are given by LLM judges (one model for all rounds, so rounds stay comparable:
+Claude Opus 5.5, one agent per package) reading the passage text only; the video title is context, not evidence. Transcripts
 are automatic captions, so misspellings ("Harris hog", "gosh hawk") count as the word.
 
 - **2** – fact: a reader could answer the question from this passage alone, i.e. it
@@ -57,6 +57,12 @@ two judges, so leniency and disagreement are measured rather than assumed.
 `pool` collects the unjudged passages that any variant returns, so a new variant is
 not penalised for finding passages nobody judged; `unjudged@10` shows how much of a
 ranking is still unjudged.
+
+The variants `hybrid_rerank` and `hybrid_kw_rerank` call the hosted relevance model
+(see "Reranking" in the main README) and therefore run only when named in `--variants`,
+with `OPENROUTER_API_KEY` set. Their scores are cached next to the snapshot
+(`NAME.db.rerank-cache`), which makes a repeated run reproduce the first one; delete
+the cache to measure the model anew.
 
 ## Metrics
 

@@ -11,10 +11,11 @@ from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
+from .. import rerank
 from ..db import DatabaseError, connect_read_only
 from ..embedding import LocalEmbedder
 from . import dataset, judging, runner, snapshot
-from .variants import VARIANTS
+from .variants import NEEDS_RERANKER, VARIANTS
 
 BENCHMARK_DIR = Path("benchmark")
 
@@ -29,10 +30,14 @@ def _parser() -> argparse.ArgumentParser:
     snap.add_argument("source", type=Path)
     snap.add_argument("destination", type=Path)
 
-    variants = ",".join(VARIANTS)
+    variants = ",".join(v for v in VARIANTS if v not in NEEDS_RERANKER)
+    variants_help = (
+        f"default: all but {', '.join(sorted(NEEDS_RERANKER))}, which send the queries and "
+        f"passages to OpenRouter and need {rerank.API_KEY_ENV}"
+    )
     pool = commands.add_parser("pool", help="write unjudged candidates for relevance judging")
     pool.add_argument("--db", type=Path, required=True, help="snapshot to query")
-    pool.add_argument("--variants", default=variants)
+    pool.add_argument("--variants", default=variants, help=variants_help)
     pool.add_argument("--depth", type=int, default=30)
     pool.add_argument("--split", choices=["dev", "test"])
     pool.add_argument("--kind", choices=["fact", "sweep"], help="only cases of this kind")
@@ -53,7 +58,7 @@ def _parser() -> argparse.ArgumentParser:
 
     ev = commands.add_parser("evaluate", help="metric table per variant")
     ev.add_argument("--db", type=Path, required=True, help="snapshot to query")
-    ev.add_argument("--variants", default=variants)
+    ev.add_argument("--variants", default=variants, help=variants_help)
     ev.add_argument("--split", choices=["dev", "test"], required=True)
     ev.add_argument("--record", metavar="NOTE", help="append the table to benchmark/RESULTS.md")
     return parser
@@ -63,7 +68,9 @@ def main() -> None:
     args = _parser().parse_args()
     try:
         _run(args)
-    except (snapshot.SnapshotError, DatabaseError, ValueError, KeyError) as exc:
+    except (
+        snapshot.SnapshotError, DatabaseError, rerank.RerankError, ValueError, KeyError
+    ) as exc:
         sys.exit(f"Error: {exc}")
 
 
@@ -101,13 +108,16 @@ def _run(args: argparse.Namespace) -> None:
     if unknown:
         raise ValueError(f"Unknown variants: {', '.join(sorted(unknown))}")
     embedder = LocalEmbedder()
+    reranker = rerank.from_environment(args.db) if NEEDS_RERANKER & set(variants) else None
     with closing(connect_read_only(args.db)) as conn:
         if args.command == "pool":
-            pool = runner.build_pool(conn, embedder, cases, judgments, variants, args.depth)
+            pool = runner.build_pool(
+                conn, embedder, cases, judgments, variants, args.depth, reranker
+            )
             args.out.write_text(json.dumps(pool, indent=1, ensure_ascii=False) + "\n")
             print(f"{sum(len(c['candidates']) for c in pool)} candidates in {len(pool)} cases.")
             return
-        evaluation = runner.evaluate(conn, embedder, cases, judgments, variants)
+        evaluation = runner.evaluate(conn, embedder, cases, judgments, variants, reranker)
     table = runner.format_table(evaluation.rows)
     skipped = (
         f"Skipped {len(evaluation.unjudged_cases)} cases without relevant judgments: "
@@ -117,7 +127,7 @@ def _run(args: argparse.Namespace) -> None:
     )
     print(table, skipped, sep="\n\n")
     if args.record:
-        _record(args, table, skipped)
+        _record(args, table, skipped, reranked=reranker is not None)
 
 
 def _judge_pack(
@@ -166,7 +176,7 @@ def _judge_collect(args: argparse.Namespace) -> None:
           "review the checks above, then run import-judgments on it.")
 
 
-def _record(args: argparse.Namespace, table: str, skipped: str) -> None:
+def _record(args: argparse.Namespace, table: str, skipped: str, *, reranked: bool) -> None:
     manifest = snapshot.load_manifest(args.db)
     commit = subprocess.run(
         ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
@@ -182,7 +192,8 @@ def _record(args: argparse.Namespace, table: str, skipped: str) -> None:
         f"- split: {args.split}\n"
         f"- cases: `{args.cases}`, judgments: `{args.judgments}` "
         f"(fingerprint `{dataset.fingerprint(args.cases, args.judgments)}`)\n"
-        f"- {skipped}\n\n{table}\n"
+        + (f"- reranker: `{rerank.MODEL}` (scores cached next to the snapshot)\n" if reranked else "")
+        + f"- {skipped}\n\n{table}\n"
     )
     with (BENCHMARK_DIR / "RESULTS.md").open("a") as results:
         results.write(entry)

@@ -11,6 +11,7 @@ from typing import Any
 
 from .. import duplicates
 from ..embedding import Embedder
+from ..rerank import Reranker
 from . import metrics
 from .dataset import Case, Judgment, Judgments
 from .metrics import Retrieved
@@ -42,9 +43,14 @@ def retrieve(conn: sqlite3.Connection, passage_ids: list[int]) -> list[Retrieved
 
 
 def run_variant(
-    conn: sqlite3.Connection, embedder: Embedder, variant: str, case: Case, depth: int
+    conn: sqlite3.Connection,
+    embedder: Embedder,
+    variant: str,
+    case: Case,
+    depth: int,
+    reranker: Reranker | None = None,
 ) -> list[Retrieved]:
-    return retrieve(conn, VARIANTS[variant](conn, embedder, case, depth))
+    return retrieve(conn, VARIANTS[variant](conn, embedder, reranker, case, depth))
 
 
 def build_pool(
@@ -54,6 +60,7 @@ def build_pool(
     judgments: Judgments,
     variants: list[str],
     depth: int,
+    reranker: Reranker | None = None,
 ) -> list[dict[str, Any]]:
     """Unjudged passages that any of the variants returns in its first ``depth`` hits.
 
@@ -67,7 +74,7 @@ def build_pool(
         known = judgments.get(case.id, [])
         candidates: dict[str, dict[str, Any]] = {}
         for variant in (v for v in variants if applies(v, case.kind)):
-            for passage in run_variant(conn, embedder, variant, case, depth):
+            for passage in run_variant(conn, embedder, variant, case, depth, reranker):
                 key = span_key(passage)
                 if key not in candidates and metrics.match_judgment(passage, known) is None:
                     title = conn.execute(
@@ -115,6 +122,7 @@ def evaluate(
     cases: list[Case],
     judgments: Judgments,
     variants: list[str],
+    reranker: Reranker | None = None,
 ) -> Evaluation:
     """Metrics per variant and case group (kind, and kind/language).
 
@@ -143,7 +151,9 @@ def evaluate(
                 # Mentions may outnumber DEPTH; exhaustive variants are asked for all of
                 # them (paged rankings stop at search.MAX_DEPTH), reported as mention_R@all.
                 truth = mention_truth[case.id]
-                ranked = run_variant(conn, embedder, variant, case, max(DEPTH, len(truth)))
+                ranked = run_variant(
+                    conn, embedder, variant, case, max(DEPTH, len(truth)), reranker
+                )
                 found = [p.passage_id for p in ranked]
                 values = {
                     key: len(set(found[:k]) & truth) / len(truth) if truth else 0.0
@@ -154,7 +164,7 @@ def evaluate(
                     )
                 }
             else:
-                ranked = run_variant(conn, embedder, variant, case, DEPTH)
+                ranked = run_variant(conn, embedder, variant, case, DEPTH, reranker)
                 judged = judgments[case.id]
                 units = case_units[case.id]
                 values = {

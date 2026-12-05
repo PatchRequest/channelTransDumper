@@ -10,7 +10,7 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
-from . import ingest, search, spelling
+from . import ingest, rerank, search, spelling
 from .db import DatabaseError, connect, connect_read_only, writer_lock
 from .embedding import LocalEmbedder
 from .youtube import FetchError, FetchSettings, YouTubeClient
@@ -67,6 +67,7 @@ def _parser() -> argparse.ArgumentParser:
     find.add_argument("--until", help="only videos uploaded on or before this date (YYYY-MM-DD)")
     find.add_argument("--limit", type=int, default=10)
     find.add_argument("--offset", type=int, default=0, help="skip this many hits (paging)")
+    _add_rerank_option(find)
 
     mentions = commands.add_parser(
         "mentions", help="every passage naming one of the terms, grouped by video, JSON output"
@@ -87,8 +88,18 @@ def _parser() -> argparse.ArgumentParser:
 
     commands.add_parser("status", help="capture progress per channel, JSON output")
     commands.add_parser("reindex", help="rebuild passages and vectors from stored transcripts")
-    commands.add_parser("mcp", help="start the MCP server on stdio")
+    _add_rerank_option(commands.add_parser("mcp", help="start the MCP server on stdio"))
     return parser
+
+
+def _add_rerank_option(command: argparse.ArgumentParser) -> None:
+    command.add_argument(
+        "--rerank",
+        action="store_true",
+        default=os.environ.get("CHANNELTRANS_RERANK") == "1",
+        help="re-sort the first hits with a hosted relevance model: sends the queries and "
+        "those passages to OpenRouter, needs OPENROUTER_API_KEY (env CHANNELTRANS_RERANK=1)",
+    )
 
 
 def main() -> None:
@@ -98,7 +109,7 @@ def main() -> None:
     logging.getLogger("channeltrans.ytdlp").setLevel(logging.DEBUG if args.verbose else logging.ERROR)
     try:
         sys.exit(_run(args))
-    except (DatabaseError, FetchError, search.QueryError) as exc:
+    except (DatabaseError, FetchError, search.QueryError, rerank.RerankError) as exc:
         sys.exit(f"Error: {exc}")
 
 
@@ -108,7 +119,7 @@ def _run(args: argparse.Namespace) -> int:
     if args.command == "mcp":
         from .mcp_server import build_server
 
-        build_server(args.db).run()
+        build_server(args.db, _reranker(args)).run()
         return 0
     if args.command == "reindex":
         with writer_lock(args.db), closing(connect(args.db)) as conn:
@@ -127,6 +138,7 @@ def _run(args: argparse.Namespace) -> int:
                 match="any" if args.any else "all",
                 limit=args.limit,
                 offset=args.offset,
+                reranker=_reranker(args),
             )
         elif args.command == "mentions":
             output = search.find_mentions(
@@ -146,6 +158,10 @@ def _run(args: argparse.Namespace) -> int:
             output = search.channel_stats(conn)
     print(json.dumps(output, ensure_ascii=False, indent=2))
     return 0
+
+
+def _reranker(args: argparse.Namespace) -> rerank.Reranker | None:
+    return rerank.from_environment(args.db) if args.rerank else None
 
 
 def _sync(args: argparse.Namespace) -> int:
