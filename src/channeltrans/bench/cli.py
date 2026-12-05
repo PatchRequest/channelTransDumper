@@ -11,7 +11,7 @@ from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .. import rerank
+from .. import openrouter, rerank
 from ..db import DatabaseError, connect_read_only
 from ..embedding import LocalEmbedder
 from . import dataset, judging, runner, snapshot
@@ -33,7 +33,7 @@ def _parser() -> argparse.ArgumentParser:
     variants = ",".join(v for v in VARIANTS if v not in NEEDS_RERANKER)
     variants_help = (
         f"default: all but {', '.join(sorted(NEEDS_RERANKER))}, which send the queries and "
-        f"passages to OpenRouter and need {rerank.API_KEY_ENV}"
+        f"passages to OpenRouter and need {openrouter.API_KEY_ENV}"
     )
     pool = commands.add_parser("pool", help="write unjudged candidates for relevance judging")
     pool.add_argument("--db", type=Path, required=True, help="snapshot to query")

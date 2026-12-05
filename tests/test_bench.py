@@ -206,3 +206,12 @@ def test_judging_round_packs_controls_and_merges_twins(db, tmp_path):
     with pytest.raises(ValueError):
         judging.collect(packed.packages, grades, packed.manifest, pool, known)
     conn.close()
+
+
+def test_command_lines_can_be_built():
+    """Help texts are assembled when a parser is built; a broken reference fails here."""
+    from channeltrans import cli as main_cli
+    from channeltrans.bench import cli as bench_cli
+
+    assert main_cli._parser().parse_args(["status"]).command == "status"
+    assert bench_cli._parser().prog == "channeltrans-bench"

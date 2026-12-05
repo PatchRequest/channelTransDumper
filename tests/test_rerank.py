@@ -9,7 +9,7 @@ import urllib.error
 import pytest
 from fakes import EMBEDDER, OPTIONS, FakeClient, FakeReranker, video
 
-from channeltrans import ingest, rerank, search
+from channeltrans import ingest, openrouter, rerank, search
 from channeltrans.db import connect
 
 
@@ -124,7 +124,7 @@ def test_client_sends_queries_title_and_text_and_reads_the_score(monkeypatch):
         sent.append(request)
         return _answer(1.5)
 
-    monkeypatch.setattr(rerank.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(openrouter.urllib.request, "urlopen", urlopen)
     scores = rerank.DecisionsReranker("secret").score(["why weigh", "Warum wiegen"], [("Title", "text")])
     assert scores == [1.5]
     body = json.loads(sent[0].data)
@@ -148,7 +148,7 @@ def test_client_retries_once_and_reports_failures(monkeypatch):
     def http_error(code: int) -> urllib.error.HTTPError:
         return urllib.error.HTTPError("u", code, "x", {}, io.BytesIO(b"details"))
 
-    monkeypatch.setattr(rerank.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(openrouter.urllib.request, "urlopen", urlopen)
     client = rerank.DecisionsReranker("secret")
 
     outcomes[:] = [http_error(503), _answer(2.0)]
@@ -184,7 +184,7 @@ def test_client_gives_up_at_the_deadline_and_on_the_first_failure(monkeypatch):
         release.wait(5)
         return _answer(1.0)
 
-    monkeypatch.setattr(rerank.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(openrouter.urllib.request, "urlopen", urlopen)
     monkeypatch.setattr(rerank, "_PARALLEL_REQUESTS", 2)
     client = rerank.DecisionsReranker("secret")
     # The failure ends the search at once: the hanging request is not waited for and
@@ -207,8 +207,8 @@ def test_an_unusable_cache_is_reported_as_a_rerank_error(tmp_path):
 
 
 def test_reranking_requires_an_api_key(tmp_path, monkeypatch):
-    monkeypatch.delenv(rerank.API_KEY_ENV, raising=False)
-    with pytest.raises(rerank.RerankError, match=rerank.API_KEY_ENV):
+    monkeypatch.delenv(openrouter.API_KEY_ENV, raising=False)
+    with pytest.raises(rerank.RerankError, match=openrouter.API_KEY_ENV):
         rerank.from_environment(tmp_path / "t.db")
-    monkeypatch.setenv(rerank.API_KEY_ENV, "secret")
+    monkeypatch.setenv(openrouter.API_KEY_ENV, "secret")
     assert isinstance(rerank.from_environment(tmp_path / "t.db"), rerank.CachedReranker)

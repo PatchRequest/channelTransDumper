@@ -7,21 +7,16 @@ Off by default: with it, every search sends its queries and the first
 from __future__ import annotations
 
 import hashlib
-import http.client
 import json
-import os
 import sqlite3
-import urllib.error
-import urllib.request
 from collections.abc import Sequence
 from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from contextlib import closing
 from pathlib import Path
 from typing import Protocol
 
-API_KEY_ENV = "OPENROUTER_API_KEY"
+from . import openrouter
 
-_URL = "https://openrouter.ai/api/alpha/decisions"
 # Dated model ID, so recorded benchmark runs refer to one model version.
 MODEL = "typesafe/jev-1.13-20260917"
 # The model grades each passage on this scale and returns the expected grade (0–2).
@@ -43,7 +38,6 @@ _QUESTION = {
 }
 _PARALLEL_REQUESTS = 32
 _REQUEST_TIMEOUT_S = 10
-_ATTEMPTS = 2  # one retry on rate limiting, server errors and connection failures
 _DEADLINE_S = 30  # for all requests of one search together
 
 
@@ -88,37 +82,20 @@ class DecisionsReranker:
             pool.shutdown(wait=False, cancel_futures=True)
 
     def _score(self, request: str, title: str, text: str) -> float:
-        body = json.dumps(
-            {
-                "model": MODEL,
-                "state": [request, f"Video title: {title}", f"Transcript passage: {text}"],
-                "questions": {"relevance": _QUESTION},
-            }
-        ).encode()
-        for attempt in range(1, _ATTEMPTS + 1):
-            http_request = urllib.request.Request(
-                _URL,
-                data=body,
-                headers={
-                    "Authorization": f"Bearer {self._api_key}",
-                    "Content-Type": "application/json",
-                },
+        body = {
+            "model": MODEL,
+            "state": [request, f"Video title: {title}", f"Transcript passage: {text}"],
+            "questions": {"relevance": _QUESTION},
+        }
+        try:
+            answer = openrouter.post(
+                "alpha/decisions", body, self._api_key, timeout_s=_REQUEST_TIMEOUT_S
             )
-            try:
-                with urllib.request.urlopen(http_request, timeout=_REQUEST_TIMEOUT_S) as response:
-                    return float(json.load(response)["answers"]["relevance"]["score"])
-            except urllib.error.HTTPError as exc:
-                if attempt == _ATTEMPTS or not (exc.code == 429 or exc.code >= 500):
-                    raise RerankError(
-                        f"The relevance model answered HTTP {exc.code}: "
-                        f"{exc.read(300).decode(errors='replace')}"
-                    ) from exc
-            except (OSError, http.client.HTTPException) as exc:
-                if attempt == _ATTEMPTS:
-                    raise RerankError(f"The relevance model could not be reached: {exc}") from exc
-            except (KeyError, TypeError, ValueError) as exc:
-                raise RerankError(f"Unexpected answer of the relevance model: {exc!r}") from exc
-        raise AssertionError("unreachable")
+            return float(answer["answers"]["relevance"]["score"])
+        except openrouter.OpenRouterError as exc:
+            raise RerankError(str(exc)) from exc
+        except (KeyError, TypeError, ValueError) as exc:
+            raise RerankError(f"Unexpected answer of the relevance model: {exc!r}") from exc
 
 
 class CachedReranker:
@@ -182,7 +159,8 @@ def cache_path(db_path: Path) -> Path:
 
 def from_environment(db_path: Path) -> Reranker:
     """The reranker for a database, with its API key taken from the environment."""
-    api_key = os.environ.get(API_KEY_ENV)
-    if not api_key:
-        raise RerankError(f"Reranking needs an OpenRouter API key in {API_KEY_ENV}.")
+    try:
+        api_key = openrouter.api_key()
+    except openrouter.OpenRouterError as exc:
+        raise RerankError(str(exc)) from exc
     return CachedReranker(DecisionsReranker(api_key), cache_path(db_path))
