@@ -30,7 +30,9 @@ _TERM = re.compile(r'"([^"]*)"|(\S+)')
 
 _PASSAGE_COLUMNS = """
     p.id AS passage_id, p.video_id, p.seq, p.start_ms, p.end_ms, p.text,
-    v.title AS video_title, v.upload_date, c.title AS channel
+    v.title AS video_title, v.upload_date, c.title AS channel,
+    (SELECT id FROM passages WHERE video_id = p.video_id AND seq = p.seq - 1) AS previous_id,
+    (SELECT id FROM passages WHERE video_id = p.video_id AND seq = p.seq + 1) AS next_id
 """
 _PASSAGE_JOINS = """
     JOIN videos v ON v.id = p.video_id
@@ -290,6 +292,54 @@ def semantic_candidates(
     return {row[0]: round(1.0 - row[1], 3) for row in conn.execute(sql, [query_vector, count, *params])}
 
 
+def similar_passages(
+    conn: sqlite3.Connection, passage_id: int, *, channel: str | None = None, limit: int = 10
+) -> list[dict[str, Any]]:
+    """The passages closest in meaning to a passage, most similar first.
+
+    They show where else the same thing is talked about. Left out are the passage
+    itself, passages repeating its speech (they are its duplicates, not other
+    statements) and the passages right before and after it, which every passage links
+    to already. Duplicates among the results are folded as in :func:`search_passages`.
+    The similarity is computed when asked for, so it always covers the whole database.
+    """
+    anchor = conn.execute(
+        """SELECT v.embedding, p.video_id, p.seq
+           FROM passages p LEFT JOIN passage_vectors v ON v.passage_id = p.id WHERE p.id = ?""",
+        (passage_id,),
+    ).fetchone()
+    if anchor is None:
+        raise QueryError(f"Passage {passage_id} does not exist.")
+    if anchor["embedding"] is None:
+        raise QueryError(f"Passage {passage_id} is not indexed yet; run `channeltrans sync`.")
+    limit = _clamp(limit)
+    excluded = {passage_id}
+    excluded.update(
+        row[0]
+        for row in conn.execute(
+            """SELECT duplicate_id FROM passage_duplicates WHERE passage_id = :id
+               UNION SELECT id FROM passages
+                     WHERE video_id = :video AND seq IN (:seq - 1, :seq + 1)""",
+            {"id": passage_id, "video": anchor["video_id"], "seq": anchor["seq"]},
+        )
+    )
+    # Enough candidates that the limit is still met after exclusions and folding.
+    candidates = semantic_candidates(
+        conn, anchor["embedding"], resolve_scope(conn, channel), 3 * limit + len(excluded)
+    )
+    folded = collapse_duplicates(conn, [p for p in candidates if p not in excluded])
+    best = list(folded)[:limit]
+    by_id = passages_by_id(conn, best)
+    return [
+        by_id[other]
+        | {
+            "semantic_similarity": candidates[other],
+            "duplicates": _duplicate_refs(conn, folded[other]),
+        }
+        for other in best
+    ]
+
+
 def find_mentions(
     conn: sqlite3.Connection,
     terms: Sequence[str],
@@ -368,6 +418,17 @@ def passage_context(
         (anchor["video_id"], anchor["seq"] - max(before, 0), anchor["seq"] + max(after, 0)),
     )
     return [_passage(row) for row in rows]
+
+
+def passages_by_id(conn: sqlite3.Connection, passage_ids: Iterable[int]) -> dict[int, dict[str, Any]]:
+    """The passages with these IDs; unknown IDs are left out."""
+    wanted = list(passage_ids)
+    rows = conn.execute(
+        f"""SELECT {_PASSAGE_COLUMNS} FROM passages p {_PASSAGE_JOINS}
+            WHERE p.id IN ({",".join("?" * len(wanted))})""",
+        wanted,
+    )
+    return {row["passage_id"]: _passage(row) for row in rows}
 
 
 def video_transcript(
@@ -499,6 +560,9 @@ def _passage(row: sqlite3.Row) -> dict[str, Any]:
         "start": _clock(row["start_ms"]),
         "url": _video_url(row["video_id"], row["start_ms"]),
         "text": row["text"],
+        # The passages spoken right before and after this one (null at the video's ends).
+        "previous_passage_id": row["previous_id"],
+        "next_passage_id": row["next_id"],
     }
 
 

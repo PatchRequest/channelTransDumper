@@ -11,20 +11,26 @@ from typing import Any, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from . import search, spelling
+from . import librarian, search, spelling
 from .db import DatabaseError, connect_read_only
 from .embedding import LocalEmbedder
 from .rerank import RerankError, Reranker
 
 
-def build_server(db_path: Path, reranker: Reranker | None = None) -> MCPServer:
+def build_server(
+    db_path: Path,
+    reranker: Reranker | None = None,
+    chat: librarian.ChatModel | None = None,
+) -> MCPServer:
+    """The server for a database. With a ``chat`` model it also offers the librarian."""
     server = MCPServer(
         "channeltrans",
         instructions=(
             "Searchable transcripts of YouTube channels. Each passage is a roughly "
             "one-minute excerpt of what was said, with video, timestamp and link. "
             "Typical flow: list_channels → search_transcripts → get_passage_context for "
-            "the surroundings of a hit. For everything said about a named thing, call "
+            "the surroundings of a hit, find_similar_passages for more on what a good "
+            "hit says. For everything said about a named thing, call "
             "suggest_spellings for its distinctive word (\"peregrine\", not \"peregrine "
             "falcon\"), then find_mentions with the term plus the suggestions that really "
             "mean it; find_mentions is exhaustive. Page through search_transcripts with "
@@ -40,6 +46,14 @@ def build_server(db_path: Path, reranker: Reranker | None = None) -> MCPServer:
             "short keyword query (e.g. \"goshawk molt weight\") next to the question and "
             "keep paging: within 200 hits that reaches clearly more of the relevant "
             "passages."
+            + (
+                " If ask_librarian is offered: use it for research whose passages you do "
+                "not need to read yourself; it returns the statements found with quotes "
+                "and links, at a fraction of the text. Use the search tools directly for a "
+                "quick look-up or when you need the passages themselves."
+                if chat is not None
+                else ""
+            )
         ),
     )
     embedder = LocalEmbedder()
@@ -53,7 +67,7 @@ def build_server(db_path: Path, reranker: Reranker | None = None) -> MCPServer:
                 yield conn
             finally:
                 conn.close()
-        except (DatabaseError, search.QueryError, RerankError) as exc:
+        except (DatabaseError, search.QueryError, RerankError, librarian.LibrarianError) as exc:
             raise ToolError(str(exc)) from exc
 
     @server.tool()
@@ -151,9 +165,28 @@ def build_server(db_path: Path, reranker: Reranker | None = None) -> MCPServer:
     def get_passage_context(
         passage_id: int, before: int = 2, after: int = 2
     ) -> list[dict[str, Any]]:
-        """Return a passage with the passages before and after it from the same video."""
+        """Return a passage with the passages before and after it from the same video.
+
+        Every passage also names its direct neighbours (previous_passage_id,
+        next_passage_id), so a statement can be followed passage by passage.
+        """
         with connection() as conn:
             return search.passage_context(conn, passage_id, before=before, after=after)
+
+    @server.tool()
+    def find_similar_passages(
+        passage_id: int, channel: str | None = None, limit: int = 10
+    ) -> list[dict[str, Any]]:
+        """The passages closest in meaning to a passage: where else the same thing is said.
+
+        Use it on a good hit to find more on its subject: elsewhere in the same video
+        and in other videos, also in other words than your queries used. Most similar first (semantic_similarity
+        0–1). The passage's own repetitions and its direct neighbours in the video are
+        left out; repetitions among the results are folded into duplicates.
+        channel: optionally restrict to one channel. limit: at most 50.
+        """
+        with connection() as conn:
+            return search.similar_passages(conn, passage_id, channel=channel, limit=limit)
 
     @server.tool()
     def get_video_transcript(video_id: str, offset: int = 0, limit: int = 20) -> dict[str, Any]:
@@ -180,5 +213,32 @@ def build_server(db_path: Path, reranker: Reranker | None = None) -> MCPServer:
             return search.list_videos(
                 conn, channel=channel, title_contains=title_contains, limit=limit, offset=offset
             )
+
+    if chat is not None:
+
+        @server.tool()
+        def ask_librarian(question: str, channel: str | None = None) -> dict[str, Any]:
+            """Have the librarian research a question in the transcripts and report back.
+
+            The librarian is a model that runs the searches of this server itself (several
+            wordings, paging, spelling variants, context) and returns what the transcripts
+            say instead of the passages: use it to save your own context. It takes
+            between ten seconds and a few minutes.
+
+            question: what you want to know, in any language, as specific as you can make
+                it; say so if you want everything on a topic rather than one answer.
+            channel: optionally restrict the research to one channel (ID, @handle or title).
+
+            Returns summary (the answer in short), findings (each a statement with a
+            verbatim quote, video, timestamp and link; every quote was checked against
+            its passage), gaps (what was not found or not checked), searches (what the
+            librarian ran) and discarded_findings (findings dropped because their quote
+            was not in the cited passage). Read a finding's surroundings with
+            get_passage_context if you need more than the quote.
+            """
+            with connection() as conn:
+                return librarian.research(
+                    conn, embedder, chat, question, channel=channel, reranker=reranker
+                )
 
     return server

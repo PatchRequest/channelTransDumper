@@ -10,7 +10,7 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
-from . import ingest, rerank, search, spelling
+from . import ingest, librarian, rerank, search, spelling
 from .db import DatabaseError, connect, connect_read_only, writer_lock
 from .embedding import LocalEmbedder
 from .youtube import FetchError, FetchSettings, YouTubeClient
@@ -69,6 +69,16 @@ def _parser() -> argparse.ArgumentParser:
     find.add_argument("--offset", type=int, default=0, help="skip this many hits (paging)")
     _add_rerank_option(find)
 
+    ask = commands.add_parser(
+        "ask",
+        help="let the librarian research a question: a hosted model searches the transcripts "
+        "and reports findings with verbatim quotes, JSON output. Sends the question and the "
+        "passages it reads to OpenRouter, needs OPENROUTER_API_KEY",
+    )
+    ask.add_argument("question")
+    ask.add_argument("--channel", help="channel ID, @handle or title")
+    _add_rerank_option(ask)
+
     mentions = commands.add_parser(
         "mentions", help="every passage naming one of the terms, grouped by video, JSON output"
     )
@@ -79,6 +89,13 @@ def _parser() -> argparse.ArgumentParser:
     mentions.add_argument("--limit", type=int, default=50, help="videos per page")
     mentions.add_argument("--offset", type=int, default=0, help="skip this many videos")
 
+    similar = commands.add_parser(
+        "similar", help="passages closest in meaning to a passage, JSON output"
+    )
+    similar.add_argument("passage_id", type=int)
+    similar.add_argument("--channel", help="channel ID, @handle or title")
+    similar.add_argument("--limit", type=int, default=10)
+
     spell = commands.add_parser(
         "spellings", help="transcription variants of a term found in the transcripts, JSON output"
     )
@@ -88,7 +105,16 @@ def _parser() -> argparse.ArgumentParser:
 
     commands.add_parser("status", help="capture progress per channel, JSON output")
     commands.add_parser("reindex", help="rebuild passages and vectors from stored transcripts")
-    _add_rerank_option(commands.add_parser("mcp", help="start the MCP server on stdio"))
+    mcp = commands.add_parser("mcp", help="start the MCP server on stdio")
+    _add_rerank_option(mcp)
+    mcp.add_argument(
+        "--librarian",
+        action="store_true",
+        default=os.environ.get("CHANNELTRANS_LIBRARIAN") == "1",
+        help="offer the ask_librarian tool: a hosted model researches a question and reports "
+        "findings with quotes. Sends questions and the passages it reads to OpenRouter, "
+        "needs OPENROUTER_API_KEY (env CHANNELTRANS_LIBRARIAN=1)",
+    )
     return parser
 
 
@@ -109,7 +135,13 @@ def main() -> None:
     logging.getLogger("channeltrans.ytdlp").setLevel(logging.DEBUG if args.verbose else logging.ERROR)
     try:
         sys.exit(_run(args))
-    except (DatabaseError, FetchError, search.QueryError, rerank.RerankError) as exc:
+    except (
+        DatabaseError,
+        FetchError,
+        search.QueryError,
+        rerank.RerankError,
+        librarian.LibrarianError,
+    ) as exc:
         sys.exit(f"Error: {exc}")
 
 
@@ -119,7 +151,8 @@ def _run(args: argparse.Namespace) -> int:
     if args.command == "mcp":
         from .mcp_server import build_server
 
-        build_server(args.db, _reranker(args)).run()
+        chat = librarian.from_environment() if args.librarian else None
+        build_server(args.db, _reranker(args), chat).run()
         return 0
     if args.command == "reindex":
         with writer_lock(args.db), closing(connect(args.db)) as conn:
@@ -140,6 +173,15 @@ def _run(args: argparse.Namespace) -> int:
                 offset=args.offset,
                 reranker=_reranker(args),
             )
+        elif args.command == "ask":
+            output = librarian.research(
+                conn,
+                LocalEmbedder(),
+                librarian.from_environment(),
+                args.question,
+                channel=args.channel,
+                reranker=_reranker(args),
+            )
         elif args.command == "mentions":
             output = search.find_mentions(
                 conn,
@@ -149,6 +191,10 @@ def _run(args: argparse.Namespace) -> int:
                 until=args.until,
                 limit=args.limit,
                 offset=args.offset,
+            )
+        elif args.command == "similar":
+            output = search.similar_passages(
+                conn, args.passage_id, channel=args.channel, limit=args.limit
             )
         elif args.command == "spellings":
             output = spelling.suggest_spellings(

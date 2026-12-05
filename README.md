@@ -19,7 +19,7 @@ yt-dlp needs a JavaScript runtime for YouTube: `node` or `deno` on the `PATH`.
 The first `sync` or `search` downloads the embedding model `google/embeddinggemma-300m`
 (about 1.2 GB) once into `~/.channeltrans/models`. After that it runs locally;
 transcripts and search queries never leave the machine, unless you switch on
-[reranking](#reranking-optional).
+[reranking](#reranking-optional) or [the librarian](#the-librarian-optional).
 
 ## Capturing a channel
 
@@ -95,6 +95,7 @@ uv run channeltrans search 'hawk* "weight control"' --channel @somechannel
 uv run channeltrans search "how do I stop my hawk screaming" "hawk screaming at home"
 uv run channeltrans spellings goshawk
 uv run channeltrans mentions goshawk "gosh hawk" "goss hawk" gossock
+uv run channeltrans similar 4711
 uv run channeltrans status
 ```
 
@@ -132,6 +133,16 @@ found for "goshawk" from 48 to 100 %, "caracara" from 71 to 100 % and "ferrugino
 from 89 to 100 %; for names with few misspellings it changes little. Its precision is
 not measured: the agent also accepted a few sound-alikes ("burnout" for barn owl).
 
+**Links between passages.** Every passage names the passages spoken right before and
+after it (`previous_passage_id`, `next_passage_id`). `similar <passage_id>` lists the
+passages closest in meaning to one passage: the same subject elsewhere in its video and
+in other videos, also in other words than a query used. It leaves out the passage's own
+repetitions and its direct neighbours. Nothing is stored for it: the similarity is
+computed when asked for (about 10 ms), so it always covers the whole database. On the
+benchmark's development cases, of the judged passages similar to a relevant hit 98 %
+were relevant for topic searches and 82 % for specific questions; about a third of the
+similar passages came from the hit's own video.
+
 ### Reranking (optional)
 
 ```bash
@@ -148,7 +159,7 @@ their place.
 In the benchmark (held-out test split) this raised the quality of the first ten hits
 (nDCG@10) from 0.69 to 0.82 for specific questions and from 0.88 to 0.99 for
 "everything on a topic"; for German questions on the English transcripts from 0.57 to
-0.75. It was better than the plain ranking in 21 of 28 test cases and worse in 5. The
+0.74. It was better than the plain ranking in 21 of 28 test cases and worse in 5. The
 instructions the model works from are close to the rubric the benchmark's judges use,
 so part of this gain may be agreement with that rubric; a differently worded
 instruction gained about half as much on specific questions in a comparison on the
@@ -163,6 +174,42 @@ instead of silently returning the unranked order. The model does not answer exac
 the same twice, so scores are stored in `transcripts.db.rerank-cache`: pages of one
 search and repeated searches see the same order.
 
+### The librarian (optional)
+
+```bash
+export OPENROUTER_API_KEY=...
+uv run channeltrans ask "everything about hoods and hood training"
+```
+
+`ask` hands a question to the librarian: a hosted model (Claude Haiku 5.5 through
+OpenRouter) that runs the searches above itself – several wordings, paging, spelling
+variants, context, similar passages – and reports what the transcripts say instead of
+returning the passages. The report is JSON:
+
+- `summary`: the answer in a few sentences,
+- `findings`: each a statement in the librarian's words with a verbatim `quote`, the
+  video, timestamp and link,
+- `gaps`: what the question asked for that was not found or not checked,
+- `searches`: every search it ran,
+- `discarded_findings`: how many findings were dropped.
+
+Every quote is compared with the passage it cites before the report is returned; a
+finding whose quote is not in that passage word for word is dropped and counted. That
+guards against invented quotes and wrong sources. It does not guard against a statement
+that misreads its quote, or a summary that claims more than the findings; check the
+quote when a finding matters.
+
+The librarian exists to save an agent's context. In the benchmark (held-out test
+split) its report on a specific question was 23 % of the text of the first 20 hits and
+cited 77 % of the known answering passages, against 74 % among those 20 hits; 93 % of
+its judged citations were relevant. For "everything on a topic" the report was half the
+text and cited 36 % against 34 %: it is no substitute for paging through a broad topic
+yourself. A specific question took about 15 seconds, a topic about 35; the librarian
+stops searching after 15 rounds, four minutes or 150,000 tokens of reading, whichever
+comes first, and then has up to two minutes to write its report. Like reranking it gives up the local operation: the question and every
+passage the librarian reads go to OpenRouter. `--rerank` makes its searches reranked
+ones.
+
 ## Search quality
 
 Measured with the benchmark in `benchmark/` (65 cases on two falconry channels, about
@@ -173,10 +220,10 @@ passages:
 
 | | first 10 hits (nDCG@10) | known relevant passages within 50 / 200 hits |
 |---|---|---|
-| Specific questions | 0.69 | 78 % / 92 % |
+| Specific questions | 0.69 | 76 % / 91 % |
 | "Everything on a topic" | 0.88 | 55 % / 89 % |
-| Specific questions, with `--rerank` | 0.82 | 79 % / 92 % |
-| "Everything on a topic", with `--rerank` | 0.99 | 64 % / 89 % |
+| Specific questions, with `--rerank` | 0.82 | 77 % / 91 % |
+| "Everything on a topic", with `--rerank` | 0.99 | 63 % / 89 % |
 
 For specific questions the reranked top 50 were only judged down to rank 10, so their
 share within 50 hits is a lower bound.
@@ -186,7 +233,8 @@ of three topic cases, hybrid ranks 51–200 still held an estimated 50–125 rel
 passages each that no variant had ranked in its top 50. Thorough research on a broad
 topic therefore means paging far, adding a keyword query, and using `find_mentions`
 for the names involved. Every run, and the ideas that were measured and dropped (a
-local cross-encoder reranker, BGE-M3 embeddings, weighted keyword fusion, chapter
+local cross-encoder reranker, BGE-M3 embeddings, generated headings for passages,
+weighted keyword fusion, chapter
 titles, video descriptions, a shorts filter), are in `benchmark/RESULTS.md`.
 
 ## MCP server for agents
@@ -195,11 +243,13 @@ titles, video descriptions, a shorts filter), are in `benchmark/RESULTS.md`.
 claude mcp add channeltrans -- uv run --directory /path/to/channelTransDumper channeltrans mcp
 ```
 
-Append `--rerank` to serve reranked searches (see [Reranking](#reranking-optional));
-the server then needs `OPENROUTER_API_KEY` in its environment.
+Append `--rerank` to serve reranked searches (see [Reranking](#reranking-optional)) and
+`--librarian` to offer the `ask_librarian` tool (see
+[The librarian](#the-librarian-optional)); the server then needs `OPENROUTER_API_KEY`
+in its environment.
 
 Tools: `list_channels`, `search_transcripts`, `find_mentions`, `suggest_spellings`,
-`get_passage_context`, `get_video_transcript`, `list_videos`. The server opens the
+`get_passage_context`, `find_similar_passages`, `get_video_transcript`, `list_videos`. The server opens the
 database read-only; after an update that changes the schema, run `channeltrans sync`
 or `channeltrans reindex` once to upgrade the database.
 
