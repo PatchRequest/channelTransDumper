@@ -483,6 +483,12 @@
    "grade": 0
   },
   {
+   "video_id": "MZXd0IPPc0U",
+   "start_ms": 207760,
+   "end_ms": 270240,
+   "grade": 0
+  },
+  {
    "video_id": "NDR8a1wv0QU",
    "start_ms": 156680,
    "end_ms": 212519,
@@ -493,6 +499,12 @@
    "start_ms": 2207119,
    "end_ms": 2273839,
    "grade": 1
+  },
+  {
+   "video_id": "RI3l0UyJ3VA",
+   "start_ms": 922399,
+   "end_ms": 979680,
+   "grade": 0
   },
   {
    "video_id": "RiruTYlqUxk",
@@ -573,6 +585,12 @@
    "grade": 0
   },
   {
+   "video_id": "cs-V8d-QxZc",
+   "start_ms": 606399,
+   "end_ms": 668000,
+   "grade": 0
+  },
+  {
    "video_id": "gt_wGXsYOAs",
    "start_ms": 2194560,
    "end_ms": 2256880,
@@ -607,6 +625,12 @@
    "start_ms": 5182960,
    "end_ms": 5245280,
    "grade": 0
+  },
+  {
+   "video_id": "iJpypKP1LB0",
+   "start_ms": 600720,
+   "end_ms": 665760,
+   "grade": 1
   },
   {
    "video_id": "iJpypKP1LB0",
@@ -1599,6 +1623,12 @@
    "grade": 1
   },
   {
+   "video_id": "WGIkKCJq-To",
+   "start_ms": 685680,
+   "end_ms": 747389,
+   "grade": 1
+  },
+  {
    "video_id": "Y-IiTONNirY",
    "start_ms": 1820000,
    "end_ms": 1882799,
@@ -2136,6 +2166,12 @@
   },
   {
    "video_id": "X-bEZAVypko",
+   "start_ms": 750839,
+   "end_ms": 812820,
+   "grade": 1
+  },
+  {
+   "video_id": "X-bEZAVypko",
    "start_ms": 812820,
    "end_ms": 868019,
    "grade": 1
@@ -2346,6 +2382,12 @@
   },
   {
    "video_id": "urelGrcnMCw",
+   "start_ms": 433680,
+   "end_ms": 605279,
+   "grade": 1
+  },
+  {
+   "video_id": "urelGrcnMCw",
    "start_ms": 605279,
    "end_ms": 724240,
    "grade": 1
@@ -2368,6 +2410,12 @@
    "video_id": "0DNb12BKBNY",
    "start_ms": 673279,
    "end_ms": 729120,
+   "grade": 2
+  },
+  {
+   "video_id": "0DNb12BKBNY",
+   "start_ms": 789040,
+   "end_ms": 847279,
    "grade": 2
   },
   {
@@ -2986,6 +3034,12 @@
   },
   {
    "video_id": "HN1mdd_hov4",
+   "start_ms": 1157320,
+   "end_ms": 1219600,
+   "grade": 0
+  },
+  {
+   "video_id": "HN1mdd_hov4",
    "start_ms": 1219600,
    "end_ms": 1276240,
    "grade": 0
@@ -3141,9 +3195,21 @@
    "grade": 1
   },
   {
+   "video_id": "TeMBr87CE2E",
+   "start_ms": 408880,
+   "end_ms": 461680,
+   "grade": 2
+  },
+  {
    "video_id": "VLaoDN1PSgE",
    "start_ms": 513120,
    "end_ms": 572640,
+   "grade": 0
+  },
+  {
+   "video_id": "aAvaixoGofQ",
+   "start_ms": 6576880,
+   "end_ms": 6639280,
    "grade": 0
   },
   {
@@ -3545,6 +3611,12 @@
    "grade": 1
   },
   {
+   "video_id": "XO9TC6P7X4s",
+   "start_ms": 72480,
+   "end_ms": 148520,
+   "grade": 1
+  },
+  {
    "video_id": "YyJbsiWrqQY",
    "start_ms": 229500,
    "end_ms": 300600,
@@ -3560,6 +3632,12 @@
    "video_id": "ZtS1ChuYn60",
    "start_ms": 1887899,
    "end_ms": 1944799,
+   "grade": 0
+  },
+  {
+   "video_id": "aqUJgiNjOY4",
+   "start_ms": 1225280,
+   "end_ms": 1293280,
    "grade": 0
   },
   {
@@ -3868,6 +3946,12 @@
    "video_id": "Ht4hl36IAlE",
    "start_ms": 725519,
    "end_ms": 785480,
+   "grade": 0
+  },
+  {
+   "video_id": "IO6CF1HnYbg",
+   "start_ms": 2056159,
+   "end_ms": 2112240,
    "grade": 0
   },
   {
@@ -4491,6 +4575,18 @@
    "grade": 2
   },
   {
+   "video_id": "hLUVadKLgRQ",
+   "start_ms": 381280,
+   "end_ms": 443120,
+   "grade": 0
+  },
+  {
+   "video_id": "hXBK11AeYsw",
+   "start_ms": 10456080,
+   "end_ms": 10532399,
+   "grade": 0
+  },
+  {
    "video_id": "iJpypKP1LB0",
    "start_ms": 921839,
    "end_ms": 992000,
@@ -4590,6 +4686,12 @@
    "video_id": "qIeukI9bbQw",
    "start_ms": 359,
    "end_ms": 20480,
+   "grade": 0
+  },
+  {
+   "video_id": "r-9XuV4jZ9w",
+   "start_ms": 335199,
+   "end_ms": 390560,
    "grade": 0
   },
   {
@@ -4961,6 +5063,12 @@
    "grade": 0
   },
   {
+   "video_id": "YvM9dkUBSFI",
+   "start_ms": 612959,
+   "end_ms": 680560,
+   "grade": 0
+  },
+  {
    "video_id": "ZN9mq6uFFV0",
    "start_ms": 1107200,
    "end_ms": 1184640,
@@ -5165,6 +5273,12 @@
    "grade": 0
   },
   {
+   "video_id": "vY5YtJNPN48",
+   "start_ms": 399039,
+   "end_ms": 454479,
+   "grade": 0
+  },
+  {
    "video_id": "whWy2OOQqxw",
    "start_ms": 777600,
    "end_ms": 852800,
@@ -5236,6 +5350,12 @@
    "video_id": "8YWV9_0jxzQ",
    "start_ms": 2690600,
    "end_ms": 2750240,
+   "grade": 0
+  },
+  {
+   "video_id": "8jHao3xFZho",
+   "start_ms": 1194840,
+   "end_ms": 1264200,
    "grade": 0
   },
   {
@@ -5820,6 +5940,12 @@
    "video_id": "JXNfSSCT_dI",
    "start_ms": 862639,
    "end_ms": 919360,
+   "grade": 0
+  },
+  {
+   "video_id": "Jou2lrWm1jk",
+   "start_ms": 865440,
+   "end_ms": 925600,
    "grade": 0
   },
   {
@@ -6569,6 +6695,12 @@
    "grade": 0
   },
   {
+   "video_id": "qSHuRg9IdOc",
+   "start_ms": 348240,
+   "end_ms": 410240,
+   "grade": 0
+  },
+  {
    "video_id": "tYQG7OZSMjw",
    "start_ms": 1691279,
    "end_ms": 1761919,
@@ -6984,6 +7116,12 @@
    "video_id": "9kWmL4rrYiA",
    "start_ms": 1138559,
    "end_ms": 1208000,
+   "grade": 1
+  },
+  {
+   "video_id": "9mWzwWY1TuM",
+   "start_ms": 69840,
+   "end_ms": 133379,
    "grade": 1
   },
   {
@@ -8091,6 +8229,12 @@
    "grade": 0
   },
   {
+   "video_id": "3mK986r2gAs",
+   "start_ms": 2365839,
+   "end_ms": 2432960,
+   "grade": 0
+  },
+  {
    "video_id": "4IkiBTI4E9Q",
    "start_ms": 1122000,
    "end_ms": 1179039,
@@ -8652,6 +8796,12 @@
   },
   {
    "video_id": "WGIkKCJq-To",
+   "start_ms": 685680,
+   "end_ms": 747389,
+   "grade": 1
+  },
+  {
+   "video_id": "WGIkKCJq-To",
    "start_ms": 819569,
    "end_ms": 877250,
    "grade": 0
@@ -8774,6 +8924,12 @@
    "video_id": "p9yI5-1qR8A",
    "start_ms": 754639,
    "end_ms": 815200,
+   "grade": 0
+  },
+  {
+   "video_id": "pC0qCgATyO0",
+   "start_ms": 71880,
+   "end_ms": 143120,
    "grade": 0
   },
   {
@@ -9358,6 +9514,12 @@
   },
   {
    "video_id": "FpzyeNfZCMQ",
+   "start_ms": 647480,
+   "end_ms": 706839,
+   "grade": 2
+  },
+  {
+   "video_id": "FpzyeNfZCMQ",
    "start_ms": 706839,
    "end_ms": 772240,
    "grade": 2
@@ -9678,6 +9840,12 @@
   },
   {
    "video_id": "9OCMCpr2J-4",
+   "start_ms": 130560,
+   "end_ms": 194400,
+   "grade": 0
+  },
+  {
+   "video_id": "9OCMCpr2J-4",
    "start_ms": 450000,
    "end_ms": 544240,
    "grade": 0
@@ -9806,6 +9974,12 @@
    "video_id": "Wd_valQbMH0",
    "start_ms": 192840,
    "end_ms": 246840,
+   "grade": 1
+  },
+  {
+   "video_id": "Wd_valQbMH0",
+   "start_ms": 246840,
+   "end_ms": 307880,
    "grade": 1
   },
   {
@@ -10654,6 +10828,12 @@
   },
   {
    "video_id": "paqCCd0Yed0",
+   "start_ms": 286440,
+   "end_ms": 354199,
+   "grade": 1
+  },
+  {
+   "video_id": "paqCCd0Yed0",
    "start_ms": 1339320,
    "end_ms": 1399279,
    "grade": 0
@@ -10707,6 +10887,12 @@
    "grade": 1
   },
   {
+   "video_id": "y384LPQP5cE",
+   "start_ms": 363280,
+   "end_ms": 430319,
+   "grade": 0
+  },
+  {
    "video_id": "yRlOYhGbBKo",
    "start_ms": 219120,
    "end_ms": 282320,
@@ -10743,6 +10929,12 @@
    "start_ms": 692540,
    "end_ms": 766300,
    "grade": 0
+  },
+  {
+   "video_id": "Jc8PfDRj8OY",
+   "start_ms": 246000,
+   "end_ms": 306960,
+   "grade": 1
   },
   {
    "video_id": "JwsPR_b1Ks8",
@@ -11021,6 +11213,12 @@
    "grade": 2
   },
   {
+   "video_id": "anU2XXqvL3k",
+   "start_ms": 416960,
+   "end_ms": 483440,
+   "grade": 1
+  },
+  {
    "video_id": "gMn7-RKpmq0",
    "start_ms": 268440,
    "end_ms": 325319,
@@ -11077,9 +11275,21 @@
    "grade": 0
   },
   {
+   "video_id": "1wm39RcQtrg",
+   "start_ms": 465360,
+   "end_ms": 534080,
+   "grade": 0
+  },
+  {
    "video_id": "26p8K6ARbjI",
    "start_ms": 1951020,
    "end_ms": 2020980,
+   "grade": 0
+  },
+  {
+   "video_id": "26p8K6ARbjI",
+   "start_ms": 2020980,
+   "end_ms": 2081760,
    "grade": 0
   },
   {
@@ -11236,6 +11446,18 @@
    "video_id": "FbOtYiZKobE",
    "start_ms": 396760,
    "end_ms": 459240,
+   "grade": 0
+  },
+  {
+   "video_id": "H2t0uYvhMn4",
+   "start_ms": 94320,
+   "end_ms": 160959,
+   "grade": 0
+  },
+  {
+   "video_id": "H2t0uYvhMn4",
+   "start_ms": 160959,
+   "end_ms": 227840,
    "grade": 0
   },
   {
@@ -11405,6 +11627,12 @@
    "start_ms": 701440,
    "end_ms": 790279,
    "grade": 1
+  },
+  {
+   "video_id": "a_9NR3ZAUQo",
+   "start_ms": 274639,
+   "end_ms": 335840,
+   "grade": 0
   },
   {
    "video_id": "ac2oqx1aYRM",
@@ -12374,6 +12602,12 @@
   },
   {
    "video_id": "RFeNnd3sLzY",
+   "start_ms": 383160,
+   "end_ms": 444120,
+   "grade": 1
+  },
+  {
+   "video_id": "RFeNnd3sLzY",
    "start_ms": 444120,
    "end_ms": 512560,
    "grade": 2
@@ -12394,6 +12628,12 @@
    "video_id": "Wd_valQbMH0",
    "start_ms": 778920,
    "end_ms": 835240,
+   "grade": 0
+  },
+  {
+   "video_id": "Wd_valQbMH0",
+   "start_ms": 835240,
+   "end_ms": 889639,
    "grade": 0
   },
   {
@@ -12466,6 +12706,12 @@
    "video_id": "cv6LjbzDg2E",
    "start_ms": 1410,
    "end_ms": 84079,
+   "grade": 0
+  },
+  {
+   "video_id": "cv6LjbzDg2E",
+   "start_ms": 789079,
+   "end_ms": 850399,
    "grade": 0
   },
   {
@@ -12853,6 +13099,12 @@
    "start_ms": 561920,
    "end_ms": 629519,
    "grade": 0
+  },
+  {
+   "video_id": "hVW1fUm3JzI",
+   "start_ms": 751680,
+   "end_ms": 808320,
+   "grade": 1
   },
   {
    "video_id": "hXBK11AeYsw",
@@ -13296,6 +13548,12 @@
   },
   {
    "video_id": "fl6BufLMJNA",
+   "start_ms": 882880,
+   "end_ms": 939040,
+   "grade": 0
+  },
+  {
+   "video_id": "fl6BufLMJNA",
    "start_ms": 1803679,
    "end_ms": 1864080,
    "grade": 0
@@ -13353,6 +13611,12 @@
    "start_ms": 222159,
    "end_ms": 285680,
    "grade": 0
+  },
+  {
+   "video_id": "hXBK11AeYsw",
+   "start_ms": 15941040,
+   "end_ms": 16002960,
+   "grade": 1
   },
   {
    "video_id": "hXBK11AeYsw",
@@ -13732,6 +13996,12 @@
    "video_id": "VSRIT83CIQY",
    "start_ms": 37520,
    "end_ms": 94240,
+   "grade": 0
+  },
+  {
+   "video_id": "ZxWlumhmIgo",
+   "start_ms": 898480,
+   "end_ms": 938360,
    "grade": 0
   },
   {
@@ -14875,6 +15145,12 @@
    "grade": 1
   },
   {
+   "video_id": "fQNya0WYJR4",
+   "start_ms": 503919,
+   "end_ms": 559640,
+   "grade": 0
+  },
+  {
    "video_id": "gMn7-RKpmq0",
    "start_ms": 692240,
    "end_ms": 754480,
@@ -15265,6 +15541,12 @@
    "start_ms": 7488960,
    "end_ms": 7553280,
    "grade": 0
+  },
+  {
+   "video_id": "cB75ftekg3E",
+   "start_ms": 120,
+   "end_ms": 102940,
+   "grade": 1
   },
   {
    "video_id": "da4bOpqSpec",
@@ -16167,6 +16449,12 @@
    "grade": 1
   },
   {
+   "video_id": "2BrNfnaINtk",
+   "start_ms": 533360,
+   "end_ms": 600160,
+   "grade": 1
+  },
+  {
    "video_id": "3mK986r2gAs",
    "start_ms": 3220800,
    "end_ms": 3282640,
@@ -16188,6 +16476,12 @@
    "video_id": "42O8XuAcvoc",
    "start_ms": 1890,
    "end_ms": 98000,
+   "grade": 1
+  },
+  {
+   "video_id": "42O8XuAcvoc",
+   "start_ms": 98000,
+   "end_ms": 158319,
    "grade": 1
   },
   {
@@ -16246,6 +16540,12 @@
   },
   {
    "video_id": "EvvdsBmdrgw",
+   "start_ms": 1000,
+   "end_ms": 89220,
+   "grade": 1
+  },
+  {
+   "video_id": "EvvdsBmdrgw",
    "start_ms": 89220,
    "end_ms": 153300,
    "grade": 1
@@ -16296,6 +16596,12 @@
    "video_id": "JMkCOyEsOtQ",
    "start_ms": 1001902,
    "end_ms": 1066502,
+   "grade": 1
+  },
+  {
+   "video_id": "KUxzcoNpF6w",
+   "start_ms": 354880,
+   "end_ms": 420080,
    "grade": 1
   },
   {
@@ -16435,6 +16741,12 @@
    "start_ms": 496240,
    "end_ms": 566560,
    "grade": 0
+  },
+  {
+   "video_id": "fQNya0WYJR4",
+   "start_ms": 11135,
+   "end_ms": 87480,
+   "grade": 2
   },
   {
    "video_id": "qGTX3zwmMpk",
@@ -21167,6 +21479,12 @@
    "grade": 2
   },
   {
+   "video_id": "PLeHNQXNAVg",
+   "start_ms": 1043400,
+   "end_ms": 1083609,
+   "grade": 1
+  },
+  {
    "video_id": "VL5JwmhZtE0",
    "start_ms": 82000,
    "end_ms": 136239,
@@ -22992,6 +23310,12 @@
   },
   {
    "video_id": "RpUJ0_OosOk",
+   "start_ms": 255040,
+   "end_ms": 366800,
+   "grade": 2
+  },
+  {
+   "video_id": "RpUJ0_OosOk",
    "start_ms": 366800,
    "end_ms": 451120,
    "grade": 2
@@ -23867,6 +24191,12 @@
    "start_ms": 2026080,
    "end_ms": 2084000,
    "grade": 2
+  },
+  {
+   "video_id": "gt_wGXsYOAs",
+   "start_ms": 2084000,
+   "end_ms": 2137839,
+   "grade": 1
   },
   {
    "video_id": "gt_wGXsYOAs",
@@ -25070,6 +25400,12 @@
    "video_id": "Nz_7KM09hkU",
    "start_ms": 1329760,
    "end_ms": 1393360,
+   "grade": 2
+  },
+  {
+   "video_id": "Nz_7KM09hkU",
+   "start_ms": 2273839,
+   "end_ms": 2332800,
    "grade": 2
   },
   {

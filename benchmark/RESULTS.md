@@ -672,3 +672,181 @@ re-embedding everything.
   earlier rounds. Controls 4/4; spans graded twice agreed in 43 of 49 and 12 of 15;
   of 100 already judged spans mixed in blind, 85 got the stored grade, 9 a higher and
   6 a lower one, none two grades apart.
+
+## 2026-12-05 – After 56 more judgments (first ten hits of the generated-headings experiment, see notes); search unchanged
+
+- code: `dcf970d` (uncommitted changes in src/)
+- snapshot: `2026-11-16-full-v6.db` (10882 passages, created 2026-11-16T11:10:58+00:00)
+- split: dev
+- cases: `benchmark/cases.json`, judgments: `benchmark/judgments.json` (fingerprint `5af9a71c1032`)
+- reranker: `typesafe/jev-1.13-20260917` (scores cached next to the snapshot)
+- All cases judged.
+
+| variant | group | cases | nDCG@10 | R@10 | R@50 | R@200 | unjudged@10 | mention_R@50 | mention_R@200 | mention_R@all |
+|---|---|---|---|---|---|---|---|---|---|---|
+| hybrid | fact | 21 | 0.664 | 0.292 | 0.691 | 0.918 | 0.000 |  |  |  |
+| hybrid | fact/de | 7 | 0.575 | 0.267 | 0.591 | 0.912 | 0.000 |  |  |  |
+| hybrid | fact/en | 14 | 0.708 | 0.305 | 0.740 | 0.921 | 0.000 |  |  |  |
+| hybrid | mention | 4 |  |  |  |  |  | 0.447 | 0.647 | 0.861 |
+| hybrid | mention/en | 4 |  |  |  |  |  | 0.447 | 0.647 | 0.861 |
+| hybrid | sweep | 8 | 0.820 | 0.140 | 0.578 | 0.894 | 0.000 |  |  |  |
+| hybrid | sweep/en | 8 | 0.820 | 0.140 | 0.578 | 0.894 | 0.000 |  |  |  |
+| hybrid_kw | fact | 21 | 0.616 | 0.302 | 0.751 | 0.935 | 0.000 |  |  |  |
+| hybrid_kw | fact/de | 7 | 0.641 | 0.357 | 0.803 | 0.992 | 0.000 |  |  |  |
+| hybrid_kw | fact/en | 14 | 0.603 | 0.275 | 0.725 | 0.906 | 0.000 |  |  |  |
+| hybrid_kw | sweep | 8 | 0.747 | 0.131 | 0.554 | 0.958 | 0.000 |  |  |  |
+| hybrid_kw | sweep/en | 8 | 0.747 | 0.131 | 0.554 | 0.958 | 0.000 |  |  |  |
+| hybrid_rerank | fact | 21 | 0.827 | 0.405 | 0.766 | 0.918 | 0.000 |  |  |  |
+| hybrid_rerank | fact/de | 7 | 0.843 | 0.487 | 0.817 | 0.912 | 0.000 |  |  |  |
+| hybrid_rerank | fact/en | 14 | 0.820 | 0.364 | 0.740 | 0.921 | 0.000 |  |  |  |
+| hybrid_rerank | sweep | 8 | 0.929 | 0.139 | 0.593 | 0.894 | 0.000 |  |  |  |
+| hybrid_rerank | sweep/en | 8 | 0.929 | 0.139 | 0.593 | 0.894 | 0.000 |  |  |  |
+| hybrid_kw_rerank | fact | 21 | 0.843 | 0.399 | 0.795 | 0.935 | 0.000 |  |  |  |
+| hybrid_kw_rerank | fact/de | 7 | 0.884 | 0.493 | 0.947 | 0.992 | 0.000 |  |  |  |
+| hybrid_kw_rerank | fact/en | 14 | 0.823 | 0.352 | 0.719 | 0.906 | 0.000 |  |  |  |
+| hybrid_kw_rerank | sweep | 8 | 0.946 | 0.145 | 0.636 | 0.958 | 0.000 |  |  |  |
+| hybrid_kw_rerank | sweep/en | 8 | 0.946 | 0.145 | 0.636 | 0.958 | 0.000 |  |  |  |
+| semantic | fact | 21 | 0.653 | 0.288 | 0.678 | 0.908 | 0.000 |  |  |  |
+| semantic | fact/de | 7 | 0.569 | 0.267 | 0.585 | 0.897 | 0.000 |  |  |  |
+| semantic | fact/en | 14 | 0.695 | 0.298 | 0.724 | 0.914 | 0.000 |  |  |  |
+| semantic | mention | 4 |  |  |  |  |  | 0.266 | 0.553 | 0.695 |
+| semantic | mention/en | 4 |  |  |  |  |  | 0.266 | 0.553 | 0.695 |
+| semantic | sweep | 8 | 0.773 | 0.132 | 0.534 | 0.884 | 0.000 |  |  |  |
+| semantic | sweep/en | 8 | 0.773 | 0.132 | 0.534 | 0.884 | 0.000 |  |  |  |
+
+## 2026-12-05 – After 56 more judgments (first ten hits of the generated-headings experiment, see notes); search unchanged
+
+- code: `dcf970d` (uncommitted changes in src/)
+- snapshot: `2026-11-16-full-v6.db` (10882 passages, created 2026-11-16T11:10:58+00:00)
+- split: test
+- cases: `benchmark/cases.json`, judgments: `benchmark/judgments.json` (fingerprint `5af9a71c1032`)
+- reranker: `typesafe/jev-1.13-20260917` (scores cached next to the snapshot)
+- All cases judged.
+
+| variant | group | cases | nDCG@10 | R@10 | R@50 | R@200 | unjudged@10 | mention_R@50 | mention_R@200 | mention_R@all |
+|---|---|---|---|---|---|---|---|---|---|---|
+| hybrid | fact | 20 | 0.686 | 0.383 | 0.762 | 0.907 | 0.000 |  |  |  |
+| hybrid | fact/de | 8 | 0.566 | 0.392 | 0.724 | 0.861 | 0.000 |  |  |  |
+| hybrid | fact/en | 12 | 0.766 | 0.377 | 0.788 | 0.937 | 0.000 |  |  |  |
+| hybrid | mention | 4 |  |  |  |  |  | 0.212 | 0.497 | 0.805 |
+| hybrid | mention/en | 4 |  |  |  |  |  | 0.212 | 0.497 | 0.805 |
+| hybrid | sweep | 8 | 0.879 | 0.162 | 0.554 | 0.893 | 0.000 |  |  |  |
+| hybrid | sweep/de | 4 | 0.822 | 0.146 | 0.499 | 0.860 | 0.000 |  |  |  |
+| hybrid | sweep/en | 4 | 0.936 | 0.177 | 0.608 | 0.926 | 0.000 |  |  |  |
+| hybrid_kw | fact | 20 | 0.728 | 0.417 | 0.829 | 0.942 | 0.000 |  |  |  |
+| hybrid_kw | fact/de | 8 | 0.762 | 0.478 | 0.872 | 0.937 | 0.000 |  |  |  |
+| hybrid_kw | fact/en | 12 | 0.705 | 0.377 | 0.800 | 0.946 | 0.000 |  |  |  |
+| hybrid_kw | sweep | 8 | 0.898 | 0.173 | 0.640 | 0.991 | 0.000 |  |  |  |
+| hybrid_kw | sweep/de | 4 | 0.920 | 0.169 | 0.645 | 0.997 | 0.000 |  |  |  |
+| hybrid_kw | sweep/en | 4 | 0.876 | 0.177 | 0.636 | 0.985 | 0.000 |  |  |  |
+| hybrid_rerank | fact | 20 | 0.816 | 0.409 | 0.774 | 0.907 | 0.000 |  |  |  |
+| hybrid_rerank | fact/de | 8 | 0.744 | 0.446 | 0.728 | 0.861 | 0.000 |  |  |  |
+| hybrid_rerank | fact/en | 12 | 0.864 | 0.385 | 0.804 | 0.937 | 0.000 |  |  |  |
+| hybrid_rerank | sweep | 8 | 0.989 | 0.175 | 0.634 | 0.893 | 0.000 |  |  |  |
+| hybrid_rerank | sweep/de | 4 | 0.988 | 0.169 | 0.593 | 0.860 | 0.000 |  |  |  |
+| hybrid_rerank | sweep/en | 4 | 0.989 | 0.181 | 0.675 | 0.926 | 0.000 |  |  |  |
+| hybrid_kw_rerank | fact | 20 | 0.871 | 0.443 | 0.833 | 0.942 | 0.000 |  |  |  |
+| hybrid_kw_rerank | fact/de | 8 | 0.866 | 0.503 | 0.863 | 0.937 | 0.000 |  |  |  |
+| hybrid_kw_rerank | fact/en | 12 | 0.874 | 0.403 | 0.813 | 0.946 | 0.000 |  |  |  |
+| hybrid_kw_rerank | sweep | 8 | 0.989 | 0.175 | 0.704 | 0.991 | 0.000 |  |  |  |
+| hybrid_kw_rerank | sweep/de | 4 | 0.989 | 0.169 | 0.690 | 0.997 | 0.000 |  |  |  |
+| hybrid_kw_rerank | sweep/en | 4 | 0.989 | 0.181 | 0.717 | 0.985 | 0.000 |  |  |  |
+| semantic | fact | 20 | 0.655 | 0.354 | 0.746 | 0.907 | 0.000 |  |  |  |
+| semantic | fact/de | 8 | 0.536 | 0.353 | 0.714 | 0.861 | 0.000 |  |  |  |
+| semantic | fact/en | 12 | 0.733 | 0.354 | 0.767 | 0.938 | 0.000 |  |  |  |
+| semantic | mention | 4 |  |  |  |  |  | 0.190 | 0.412 | 0.610 |
+| semantic | mention/en | 4 |  |  |  |  |  | 0.190 | 0.412 | 0.610 |
+| semantic | sweep | 8 | 0.846 | 0.152 | 0.529 | 0.886 | 0.000 |  |  |  |
+| semantic | sweep/de | 4 | 0.803 | 0.143 | 0.499 | 0.849 | 0.000 |  |  |  |
+| semantic | sweep/en | 4 | 0.889 | 0.161 | 0.559 | 0.923 | 0.000 |  |  |  |
+
+## 2026-12-05 – Notes: librarian, similar passages and generated headings, measured outside `evaluate`
+
+One-off scripts on `2026-11-16-full-v6`. The librarian and similar-passage figures use
+the judgments before the 56 added for the headings experiment.
+
+**The librarian (`channeltrans ask`).** Each fact and sweep case's first query was put
+to the librarian as its question. Its findings cite passages; these were compared with
+the judgments, and with what an agent gets from the first 20 hits of the plain search
+for the same query. "R2" is the share of the information units judged 2 that are cited
+(or are among the 20 hits); "relevant" the share of the judged cited passages with
+grade 1 or 2; "size" the report's JSON in characters against the JSON of the 20 hits.
+
+| split | setup | group | cases | findings | discarded | unjudged | relevant | R2 librarian | R2 first 20 hits | size | seconds |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| dev | Haiku 5.5, effort low | fact | 21 | 5.9 | 0.2 | 0.07 | 0.99 | 0.66 | 0.70 | 18 % | 12 |
+| dev | Haiku 5.5, effort low | sweep | 8 | 20.8 | 0.6 | 0.08 | 0.99 | 0.38 | 0.35 | 49 % | 26 |
+| dev | Sonnet 5.5, effort low | fact | 20 | 4.5 | 0.1 | 0.05 | 1.00 | 0.65 | 0.69 | 13 % | 11 |
+| dev | Sonnet 5.5, effort low | sweep | 8 | 9.9 | 0.3 | 0.06 | 1.00 | 0.18 | 0.35 | 25 % | 19 |
+| dev | Haiku 5.5, effort medium | fact | 21 | 7.1 | 0.1 | 0.06 | 0.98 | 0.76 | 0.70 | 21 % | 16 |
+| dev | Haiku 5.5, effort medium | sweep | 8 | 29.5 | 0.6 | 0.10 | 0.97 | 0.46 | 0.35 | 67 % | 43 |
+| test | Haiku 5.5, effort medium | fact | 20 | 8.3 | 0.1 | 0.03 | 0.93 | 0.77 | 0.74 | 23 % | 16 |
+| test | Haiku 5.5, effort medium | sweep | 8 | 20.5 | 0.3 | 0.08 | 1.00 | 0.36 | 0.34 | 50 % | 34 |
+
+- Model and effort were chosen on dev; test was run once, with the shipped setting.
+  Sonnet 5.5 reported fewer findings and so cited less. One of its fact cases failed
+  (answer cut off at the then limit of 16,000 tokens; the limit is now 32,000).
+- An earlier wording of the instructions without the paragraph on breadth and without
+  `find_similar_passages` gave, with Haiku at low effort, fact 0.72 and sweep 0.34 on
+  dev. Runs are not repeatable (the model's searches differ from run to run), so
+  differences of a few points between settings are within noise; the cases are few.
+- "discarded" are findings dropped because their quote was not in the cited passage:
+  about one in 60.
+- After these runs two things changed without a new measurement: a request to the
+  model is now cut off when the time for searching is up (with one retry instead of
+  two), and the instructions gained a line (report in the language of the question)
+  and a more exact description of `find_similar_passages`.
+- Not measured: whether statements and summaries are faithful to their quotes, and the
+  librarian with `--rerank`.
+
+**Similar passages (`find_similar_passages`), dev** (with the 56 later judgments). For
+the hybrid hits judged 2 among the first ten of each case (at most five),
+`search.similar_passages` with its default of ten results:
+
+| group | cases | similar passages | from the hit's own video | judged | relevant among the judged: own video | other videos |
+|---|---|---|---|---|---|---|
+| fact | 20 | 530 | 184 | 393 | 110 of 126 (87 %) | 211 of 267 (79 %) |
+| sweep | 8 | 380 | 141 | 314 | 114 of 117 (97 %) | 196 of 197 (99 %) |
+
+Adding them to the first 50 hybrid hits raised R@50 from 0.725 to 0.752 (fact) and from
+0.578 to 0.608 (sweep), a lower bound since most of the added passages are unjudged. A
+nearest-neighbour query took 12 ms (median), so nothing is stored.
+
+**Generated headings for passages: measured, not adopted.** Claude Haiku 5.5 wrote a
+heading of at most 20 words per passage ("Declining magpie and raven numbers in Utah;
+West Nile virus and avian flu outbreaks thought to be cutting bird populations"), with
+the intended spelling of garbled names.
+
+- Built into the ingestion as it would ship (one request per passage with the video
+  title and the passages before and after it; vector computed from title, heading and
+  text; duplicate links recomputed), on a copy of the snapshot: 57 minutes for 10,882
+  passages. The first ten hits of `hybrid` and `hybrid_rerank` on that copy were judged
+  (56 new judgments, one package, controls 2/2), so unjudged@10 = 0 everywhere:
+
+  | split | variant | group | nDCG@10 without | nDCG@10 with headings | R@50 without | R@50 with |
+  |---|---|---|---|---|---|---|
+  | dev | hybrid | fact | 0.664 | 0.677 | 0.691 | 0.742 |
+  | dev | hybrid | sweep | 0.820 | 0.807 | 0.578 | 0.545 |
+  | dev | hybrid_rerank | fact | 0.819 | 0.817 | 0.760 | 0.775 |
+  | dev | hybrid_rerank | sweep | 0.924 | 0.941 | 0.587 | 0.558 |
+  | test | hybrid | fact | 0.686 | 0.683 | 0.762 | 0.768 |
+  | test | hybrid | sweep | 0.879 | 0.868 | 0.554 | 0.520 |
+  | test | hybrid_rerank | fact | 0.810 | 0.817 | 0.774 | 0.805 |
+  | test | hybrid_rerank | sweep | 0.988 | 0.995 | 0.631 | 0.594 |
+
+  No gain beyond noise in the first ten hits, in either direction. R@50 with headings
+  is a lower bound (hits beyond the tenth were not judged); for sweeps it fell.
+  (`hybrid_rerank` here was scored without the recorded score cache, hence the small
+  differences to the recorded runs.)
+- A first run that asked for the headings of twelve consecutive passages per request
+  had looked better on dev (sweep 0.867, fact 0.679, before the new judgments). In 3 of
+  931 requests it returned one heading too many – a passage on two topics got two –
+  which would shift headings onto the wrong passages, so that form was not usable; the
+  difference between the two runs shows how little 8 sweep cases can resolve.
+- Also on dev, with the first run's headings: the heading in the title field of the
+  embedding instead of before the text made no difference (fact 0.674, sweep 0.855);
+  headings added to the full-text index changed nothing (fact 0.667, sweep 0.804).
+- Not tried: showing headings to the reranker or to the librarian, or to agents as a
+  label of each hit.
+- Not adopted: it would make `sync` depend on a hosted model and send every transcript
+  there, for no measured gain.
