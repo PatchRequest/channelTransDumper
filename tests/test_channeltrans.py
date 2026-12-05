@@ -108,7 +108,7 @@ def test_sync_stores_transcripts_and_is_resumable(conn):
         }
     )
     channel_id = ingest.discover(conn, client, "https://youtube.test/@falconer")
-    result = ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    result = ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
 
     assert (result.done, result.no_transcript, result.failed, result.not_ready) == (1, 1, 1, 1)
     assert client.fetched == ["new", "mute", "broken", "live"]  # listing order
@@ -122,7 +122,7 @@ def test_sync_stores_transcripts_and_is_resumable(conn):
     client.fetched.clear()
     client.videos["broken"] = _video("broken", "Recovered transcript.")
     ingest.discover(conn, client, "https://youtube.test/@falconer")
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
     assert client.fetched == ["mute", "broken", "live"]
     row = conn.execute("SELECT status, last_error FROM videos WHERE id = 'broken'").fetchone()
     assert tuple(row) == ("done", None)
@@ -134,20 +134,20 @@ def test_missing_transcripts_are_checked_in_later_runs_until_confirmed(conn):
     channel_id = ingest.discover(conn, client, "u")
     options = dataclasses.replace(OPTIONS, missing_checks=2)
 
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, options)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, options, None)
     client.videos["late"] = _video("late", "Captions that YouTube withheld the first time.")
     client.fetched.clear()
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, options)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, options, None)
     assert client.fetched == ["late", "mute"]  # members-only videos are not checked again
     client.fetched.clear()
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, options)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, options, None)
     assert client.fetched == []  # "mute" was checked twice: final
     rows = {r["id"]: (r["status"], r["missing_checks"]) for r in conn.execute("SELECT * FROM videos")}
     assert rows == {"late": ("done", 0), "mute": ("no_transcript", 2), "members": ("no_transcript", 1)}
 
     # --recheck-missing checks everything without transcript again, members-only included
     assert ingest.requeue_missing(conn, channel_id) == 2
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, options)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, options, None)
     assert sorted(client.fetched) == ["members", "mute"]
 
 
@@ -156,24 +156,24 @@ def test_sync_aborts_after_consecutive_failures_and_gives_up_after_max_attempts(
     channel_id = ingest.discover(conn, client, "u")
     options = ingest.SyncOptions(delay_s=0, max_attempts=2, max_consecutive_failures=3)
 
-    result = ingest.process_queue(conn, client, EMBEDDER, channel_id, options)
+    result = ingest.process_queue(conn, client, EMBEDDER, channel_id, options, None)
     assert result.aborted and client.fetched == ["0", "1", "2"]
 
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, options)  # 0, 1, 2 for the second time
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, options, None)  # 0, 1, 2 for the second time
     client.fetched.clear()
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, options)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, options, None)
     assert client.fetched == ["3", "4"]  # 0–2 have reached max_attempts
 
 
 def test_requeue_missing_and_limit(conn):
     client = FakeClient({"a": _video("a"), "b": _video("b", "text")})
     channel_id = ingest.discover(conn, client, "u")
-    result = ingest.process_queue(conn, client, EMBEDDER, channel_id, ingest.SyncOptions(limit=1, delay_s=0))
+    result = ingest.process_queue(conn, client, EMBEDDER, channel_id, ingest.SyncOptions(limit=1, delay_s=0), None)
     assert result.no_transcript == 1 and client.fetched == ["a"]
 
     assert ingest.requeue_missing(conn, channel_id) == 1
     client.videos["a"] = _video("a", "Captions arrived late.")
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
     assert dict(conn.execute("SELECT id, status FROM videos")) == {"a": "done", "b": "done"}
 
 
@@ -186,7 +186,7 @@ def test_search_context_and_transcript_queries(conn):
         }
     )
     channel_id = ingest.discover(conn, client, "u")
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
 
     def text_hits(query, **kwargs):
         hits = search.search_passages(conn, EMBEDDER, [query], **kwargs)
@@ -237,7 +237,7 @@ def test_several_queries_are_fused(conn):
         }
     )
     channel_id = ingest.discover(conn, client, "u")
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
 
     def found(queries):
         return {
@@ -254,7 +254,7 @@ def test_several_queries_are_fused(conn):
 def test_pages_continue_the_same_ranking(conn):
     client = FakeClient({f"v{i}": _video(f"v{i}", f"hawk number {i} " + "word " * i) for i in range(12)})
     channel_id = ingest.discover(conn, client, "u")
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
 
     def ids(**kwargs):
         return [h["passage_id"] for h in search.search_passages(conn, EMBEDDER, ["hawk"], **kwargs)]
@@ -279,7 +279,7 @@ def test_find_mentions_is_exhaustive_and_grouped_by_video(conn):
         }
     )
     channel_id = ingest.discover(conn, client, "u")
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
 
     result = search.find_mentions(conn, ["Harris hawk", "harris hog"])
     assert (result["total_passages"], result["total_videos"]) == (3, 2)
@@ -294,11 +294,11 @@ def test_find_mentions_is_exhaustive_and_grouped_by_video(conn):
 def test_refetch_and_reindex_replace_passages_without_stale_search_hits(conn):
     client = FakeClient({"v": _video("v", "old wording about jesses")})
     channel_id = ingest.discover(conn, client, "u")
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
 
     conn.execute("UPDATE videos SET status = 'pending'")
     client.videos["v"] = _video("v", "new wording about bells")
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
 
     def hits(query):
         return [(h["text"], h["text_match"]) for h in search.search_passages(conn, EMBEDDER, [query])]
@@ -307,7 +307,7 @@ def test_refetch_and_reindex_replace_passages_without_stale_search_hits(conn):
     assert hits("jesses") == [("new wording about bells", False)]
     assert hits("bells") == [("new wording about bells", True)]
 
-    assert ingest.reindex(conn, EMBEDDER) == 1
+    assert ingest.reindex(conn, EMBEDDER, None) == 1
     assert hits("bells") == [("new wording about bells", True)]
     counts = conn.execute(
         "SELECT (SELECT count(*) FROM passages), (SELECT count(*) FROM passage_vectors)"
@@ -318,11 +318,11 @@ def test_refetch_and_reindex_replace_passages_without_stale_search_hits(conn):
 def test_interrupted_embedding_is_completed_on_next_sync(conn):
     client = FakeClient({"v": _video("v", "hooding a falcon")})
     channel_id = ingest.discover(conn, client, "u")
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
     conn.execute("DELETE FROM passage_vectors")
     conn.commit()
 
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
     assert client.fetched == ["v"]  # no refetch, only the vectors are caught up
     assert conn.execute("SELECT count(*) FROM passage_vectors").fetchone()[0] == 1
 
@@ -384,7 +384,7 @@ def test_date_range_narrows_search_and_mentions(conn):
     }
     client = FakeClient(dated)
     channel_id = ingest.discover(conn, client, "u")
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
 
     def videos(**scope):
         return {h["video_id"] for h in search.search_passages(conn, EMBEDDER, ["weigh hawk"], **scope)}

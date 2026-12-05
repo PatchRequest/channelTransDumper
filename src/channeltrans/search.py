@@ -29,7 +29,7 @@ Match = Literal["all", "any"]
 _TERM = re.compile(r'"([^"]*)"|(\S+)')
 
 _PASSAGE_COLUMNS = """
-    p.id AS passage_id, p.video_id, p.seq, p.start_ms, p.end_ms, p.text,
+    p.id AS passage_id, p.video_id, p.seq, p.start_ms, p.end_ms, p.text, p.heading,
     v.title AS video_title, v.upload_date, c.title AS channel,
     (SELECT id FROM passages WHERE video_id = p.video_id AND seq = p.seq - 1) AS previous_id,
     (SELECT id FROM passages WHERE video_id = p.video_id AND seq = p.seq + 1) AS next_id
@@ -559,6 +559,8 @@ def _passage(row: sqlite3.Row) -> dict[str, Any]:
         "seq": row["seq"],
         "start": _clock(row["start_ms"]),
         "url": _video_url(row["video_id"], row["start_ms"]),
+        # Generated summary line, not something that was said; null without headings.
+        "heading": row["heading"],
         "text": row["text"],
         # The passages spoken right before and after this one (null at the video's ends).
         "previous_passage_id": row["previous_id"],

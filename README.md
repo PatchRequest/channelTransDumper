@@ -19,7 +19,8 @@ yt-dlp needs a JavaScript runtime for YouTube: `node` or `deno` on the `PATH`.
 The first `sync` or `search` downloads the embedding model `google/embeddinggemma-300m`
 (about 1.2 GB) once into `~/.channeltrans/models`. After that it runs locally;
 transcripts and search queries never leave the machine, unless you switch on
-[reranking](#reranking-optional) or [the librarian](#the-librarian-optional).
+[reranking](#reranking-optional), [the librarian](#the-librarian-optional) or
+[headings](#generated-headings-optional).
 
 ## Capturing a channel
 
@@ -63,13 +64,15 @@ Default path `~/.channeltrans/transcripts.db`, changeable with `--db` or `CHANNE
 | `videos`          | all videos with status `pending`/`done`/`no_transcript`/`failed`     |
 | `transcripts`     | raw transcript per video as timestamped lines (JSON)                 |
 | `passages`        | sections of about 1000 characters (roughly one minute), timestamped  |
+| `generated_headings` | headings by passage text, reused when passages are rebuilt (only with headings) |
 | `passages_fts`    | FTS5 full-text index over `passages` (stemmed)                       |
 | `passages_words`  | unstemmed FTS5 index; its vocabulary feeds spelling suggestions      |
 | `passage_duplicates` | passages repeating speech of another video (compilations, clips)  |
 | `passage_vectors` | embedding per passage (sqlite-vec), computed from video title + text |
 
 `channeltrans reindex` rebuilds passages and vectors from the raw transcripts (after
-changing `PASSAGE_TARGET_CHARS`) without querying YouTube again. Querying
+changing `PASSAGE_TARGET_CHARS`) without querying YouTube again; with `--headings` it
+also switches [generated headings](#generated-headings-optional) on or off. Querying
 `passage_vectors` directly with SQL requires the sqlite-vec extension.
 
 ### Files and disk space
@@ -210,6 +213,33 @@ comes first, and then has up to two minutes to write its report. Like reranking 
 passage the librarian reads go to OpenRouter. `--rerank` makes its searches reranked
 ones.
 
+### Generated headings (optional)
+
+```bash
+export OPENROUTER_API_KEY=...
+uv run channeltrans reindex --headings on    # off removes them again
+```
+
+With headings, a hosted model (Claude Haiku 5.5 through OpenRouter) writes one line per
+passage saying what it is about, with the intended spelling of names the captions
+garbled ("Trapping a prairie falcon with a dho-gazza net" for a passage that says "doe
+gazanet"). The heading is returned with every hit (`heading`) and is embedded together
+with the passage text. It is never mixed into the text or the full-text indexes, so
+`mentions` and `spellings` still see only what was said.
+
+Headings are a setting of the database, changed only by `reindex`, so that all vectors
+are computed the same way. Once on, every `sync` writes the headings of new passages
+first and needs the API key; it sends each passage's text, its neighbours and the video
+title to OpenRouter. Writing them for 10,900 passages took 57 minutes including the
+re-embedding and cost an estimated $1.50. Rebuilding the passages reuses the headings
+already written. If the model cannot be reached, `sync` stops with an error and catches
+up in the next run; a passage is never embedded without its heading.
+
+Off by default, because in the benchmark headings did not improve the search: the
+quality of the first ten hits changed by 0.01 or less on the held-out test split, with
+and without reranking (details in `benchmark/RESULTS.md`). What they offer is a readable
+label per hit; whether that helps an agent was not measured.
+
 ## Search quality
 
 Measured with the benchmark in `benchmark/` (65 cases on two falconry channels, about
@@ -233,8 +263,7 @@ of three topic cases, hybrid ranks 51–200 still held an estimated 50–125 rel
 passages each that no variant had ranked in its top 50. Thorough research on a broad
 topic therefore means paging far, adding a keyword query, and using `find_mentions`
 for the names involved. Every run, and the ideas that were measured and dropped (a
-local cross-encoder reranker, BGE-M3 embeddings, generated headings for passages,
-weighted keyword fusion, chapter
+local cross-encoder reranker, BGE-M3 embeddings, weighted keyword fusion, chapter
 titles, video descriptions, a shorts filter), are in `benchmark/RESULTS.md`.
 
 ## MCP server for agents

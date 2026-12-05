@@ -20,7 +20,7 @@ def conn(tmp_path):
         }
     )
     channel_id = ingest.discover(conn, client, "u")
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
     return conn
 
 

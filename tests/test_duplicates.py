@@ -26,7 +26,7 @@ def conn(tmp_path):
         }
     )
     channel_id = ingest.discover(conn, client, "u")
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
     return conn
 
 
@@ -53,7 +53,7 @@ def test_search_folds_duplicates_into_the_better_hit(conn):
 
 def test_reindex_relinks_duplicates(conn):
     before = len(_pairs(conn))
-    ingest.reindex(conn, EMBEDDER)
+    ingest.reindex(conn, EMBEDDER, None)
     assert len(_pairs(conn)) == before
     assert conn.execute("SELECT count(*) FROM duplicate_scans").fetchone()[0] == 3
 
@@ -94,7 +94,7 @@ def talk(tmp_path):
         }
     )
     channel_id = ingest.discover(conn, client, "u")
-    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS)
+    ingest.process_queue(conn, client, EMBEDDER, channel_id, OPTIONS, None)
     return conn
 
 

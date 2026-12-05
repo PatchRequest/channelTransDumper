@@ -8,8 +8,9 @@ import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from . import duplicates
+from . import duplicates, headings
 from .embedding import Embedder
+from .headings import Headliner
 from .transcript import Cue, build_passages, cues_from_json, cues_to_json
 from .youtube import FetchedVideo, FetchError, VideoNotReady, YouTubeClient
 
@@ -92,10 +93,15 @@ def process_queue(
     embedder: Embedder,
     channel_id: str,
     options: SyncOptions,
+    headliner: Headliner | None,
 ) -> SyncResult:
-    """Work through a channel's open videos, newest first."""
+    """Work through a channel's open videos, newest first.
+
+    ``headliner``: the heading model of a database with headings
+    (``headings.for_database``), None for a database without.
+    """
     # Catch up on what an interrupted run or an older database still owes.
-    index_missing(conn, embedder)
+    index_missing(conn, embedder, headliner)
     queue = conn.execute(
         f"""SELECT id, title FROM videos
            WHERE channel_id = ?
@@ -142,7 +148,7 @@ def process_queue(
 
         consecutive_failures = 0
         passages = _store(conn, video)
-        index_missing(conn, embedder)
+        index_missing(conn, embedder, headliner)
         if video.transcript is None:
             result.no_transcript += 1
             log.info("%s: no transcript available", prefix)
@@ -152,18 +158,30 @@ def process_queue(
     return result
 
 
-def reindex(conn: sqlite3.Connection, embedder: Embedder) -> int:
-    """Rebuild all passages and their vectors from the stored transcripts."""
+def reindex(conn: sqlite3.Connection, embedder: Embedder, headliner: Headliner | None) -> int:
+    """Rebuild all passages and their vectors from the stored transcripts.
+
+    With a ``headliner`` the database gets headings (those already generated for an
+    unchanged passage text are reused), with None it loses them.
+    """
+    headings.set_enabled(conn, headliner)
     rows = conn.execute("SELECT video_id, cues FROM transcripts").fetchall()
     with conn:
         for row in rows:
             _replace_passages(conn, row["video_id"], cues_from_json(row["cues"]))
-    index_missing(conn, embedder)
+    index_missing(conn, embedder, headliner)
     return len(rows)
 
 
-def index_missing(conn: sqlite3.Connection, embedder: Embedder) -> None:
-    """Bring the derived indexes up to date: vectors, then duplicate links (need vectors)."""
+def index_missing(
+    conn: sqlite3.Connection, embedder: Embedder, headliner: Headliner | None
+) -> None:
+    """Bring the derived data up to date: headings (in a database that has them), then
+    vectors (computed from the headings), then duplicate links (which need vectors)."""
+    if headliner is not None:
+        written = headings.write_missing(conn, headliner)
+        if written > _EMBED_BATCH:
+            log.info("Wrote the headings of %d passages.", written)
     embed_missing(conn, embedder)
     duplicates.link_missing(conn)
 
@@ -171,7 +189,8 @@ def index_missing(conn: sqlite3.Connection, embedder: Embedder) -> None:
 def embed_missing(conn: sqlite3.Connection, embedder: Embedder) -> int:
     """Compute the vectors of all passages that do not have one yet."""
     rows = conn.execute(
-        """SELECT p.id, p.text, v.title, v.channel_id, coalesce(v.upload_date, '') AS upload_date
+        """SELECT p.id, p.text, p.heading, v.title, v.channel_id,
+                  coalesce(v.upload_date, '') AS upload_date
            FROM passages p JOIN videos v ON v.id = p.video_id
            WHERE p.id NOT IN (SELECT passage_id FROM passage_vectors)
            ORDER BY p.id"""
@@ -180,7 +199,9 @@ def embed_missing(conn: sqlite3.Connection, embedder: Embedder) -> int:
         log.info("Computing vectors for %d passages …", len(rows))
     for start in range(0, len(rows), _EMBED_BATCH):
         batch = rows[start : start + _EMBED_BATCH]
-        vectors = embedder.embed_documents([(row["title"], row["text"]) for row in batch])
+        vectors = embedder.embed_documents(
+            [(row["title"], embedded_text(row["heading"], row["text"])) for row in batch]
+        )
         with conn:  # stored per batch so an interruption loses little work
             conn.executemany(
                 """INSERT INTO passage_vectors (passage_id, channel_id, upload_date, embedding)
@@ -191,6 +212,12 @@ def embed_missing(conn: sqlite3.Connection, embedder: Embedder) -> int:
                 ],
             )
     return len(rows)
+
+
+def embedded_text(heading: str | None, text: str) -> str:
+    """What a passage's vector is computed from besides the video title: its heading,
+    if the database has headings, followed by what was said."""
+    return text if heading is None else f"{heading}\n{text}"
 
 
 def _store(conn: sqlite3.Connection, video: FetchedVideo) -> int:

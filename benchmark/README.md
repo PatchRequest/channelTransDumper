@@ -34,8 +34,9 @@ uv run channeltrans-bench evaluate --db ~/.channeltrans/snapshots/NAME.db --spli
 
 A snapshot has the schema of the code that made it; after a schema change `evaluate`
 refuses it. Bring it up to date with `snapshot OLD.db NEW.db` (same data, current
-schema) and delete the old one. The results recorded so far refer to
-`2026-11-16-full-v6`; earlier snapshots of the same corpus were removed after upgrading.
+schema) and delete the old one; copy its `.rerank-cache` to the new name to keep
+reranked runs reproducible. The results recorded so far refer to the corpus of
+`2026-11-16-full-v6`, now carried forward as `2026-11-16-full-v7`.
 
 ## Judging rubric
 

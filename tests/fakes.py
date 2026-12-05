@@ -73,3 +73,16 @@ class FakeReranker:
 
 EMBEDDER = FakeEmbedder()
 OPTIONS = ingest.SyncOptions(delay_s=0)
+
+
+class FakeHeadliner:
+    """Heads a passage with its first word in capitals and a marker word."""
+
+    identity = "fake-headliner"
+
+    def __init__(self):
+        self.excerpts = []
+
+    def headings(self, excerpts) -> list[str]:
+        self.excerpts += excerpts
+        return [f"{excerpt.text.split()[0].upper()} headingword" for excerpt in excerpts]

@@ -848,5 +848,6 @@ the intended spelling of garbled names.
   headings added to the full-text index changed nothing (fact 0.667, sweep 0.804).
 - Not tried: showing headings to the reranker or to the librarian, or to agents as a
   label of each hit.
-- Not adopted: it would make `sync` depend on a hosted model and send every transcript
-  there, for no measured gain.
+- Kept as an option that is off by default (`channeltrans reindex --headings on`, schema
+  7): it makes `sync` depend on a hosted model and sends every transcript there, for no
+  measured gain in retrieval.

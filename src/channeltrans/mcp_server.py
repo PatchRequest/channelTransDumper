@@ -112,6 +112,8 @@ def build_server(
         semantically nearest) how close it is in meaning. rerank_score (0–2) is set when
         the server runs with reranking: a relevance model then re-sorts the first 100
         hits of the ranking, and 2 means the passage gives what the queries ask for.
+        heading is a generated one-line summary of the passage (null if the database
+        has none): a label to scan hits by, not something that was said.
         """
         with connection() as conn:
             return search.search_passages(

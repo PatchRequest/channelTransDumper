@@ -155,8 +155,26 @@ CREATE TRIGGER passages_vectors_delete AFTER DELETE ON passages BEGIN
 END;
 """
 
+# Generated headings (see headings.py). passages.heading is NULL in a database without
+# headings and until a passage's heading is written. generated_headings keeps every
+# heading by a hash of its passage text, so rebuilding the passages reuses them.
+# settings holds the database's own configuration (name 'headings': whose headings it has).
+_SCHEMA_V7 = """
+ALTER TABLE passages ADD COLUMN heading TEXT;
+CREATE TABLE generated_headings (
+    key     BLOB PRIMARY KEY,
+    heading TEXT NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE settings (
+    name  TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+) WITHOUT ROWID;
+"""
+
 # Schema steps in order; the schema version is the number of steps applied.
-_SCHEMA_STEPS = [_SCHEMA_V1, _SCHEMA_V2, _SCHEMA_V3, _SCHEMA_V4, _SCHEMA_V5, _SCHEMA_V6]
+_SCHEMA_STEPS = [
+    _SCHEMA_V1, _SCHEMA_V2, _SCHEMA_V3, _SCHEMA_V4, _SCHEMA_V5, _SCHEMA_V6, _SCHEMA_V7,
+]
 SCHEMA_VERSION = len(_SCHEMA_STEPS)
 
 

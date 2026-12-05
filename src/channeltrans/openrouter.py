@@ -1,4 +1,4 @@
-"""Requests to OpenRouter, which hosts the optional models (reranking, librarian).
+"""Requests to OpenRouter, which hosts the optional models (reranking, librarian, headings).
 
 Everything else in channeltrans runs locally; whatever goes through this module leaves
 the machine.

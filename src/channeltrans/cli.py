@@ -10,7 +10,7 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
-from . import ingest, librarian, rerank, search, spelling
+from . import headings, ingest, librarian, rerank, search, spelling
 from .db import DatabaseError, connect, connect_read_only, writer_lock
 from .embedding import LocalEmbedder
 from .youtube import FetchError, FetchSettings, YouTubeClient
@@ -104,7 +104,16 @@ def _parser() -> argparse.ArgumentParser:
     spell.add_argument("--limit", type=int, default=20)
 
     commands.add_parser("status", help="capture progress per channel, JSON output")
-    commands.add_parser("reindex", help="rebuild passages and vectors from stored transcripts")
+    reindex = commands.add_parser(
+        "reindex", help="rebuild passages and vectors from stored transcripts"
+    )
+    reindex.add_argument(
+        "--headings",
+        choices=["on", "off"],
+        help="give the database generated headings (on) or remove them (off); default: as "
+        "the database is. With headings, reindex and every later sync send each passage's "
+        "text and video title to OpenRouter and need OPENROUTER_API_KEY",
+    )
     mcp = commands.add_parser("mcp", help="start the MCP server on stdio")
     _add_rerank_option(mcp)
     mcp.add_argument(
@@ -141,6 +150,7 @@ def main() -> None:
         search.QueryError,
         rerank.RerankError,
         librarian.LibrarianError,
+        headings.HeadingError,
     ) as exc:
         sys.exit(f"Error: {exc}")
 
@@ -156,7 +166,17 @@ def _run(args: argparse.Namespace) -> int:
         return 0
     if args.command == "reindex":
         with writer_lock(args.db), closing(connect(args.db)) as conn:
-            print(f"Rebuilt the passages of {ingest.reindex(conn, LocalEmbedder())} transcripts.")
+            if args.headings == "on":
+                headliner = headings.from_environment()
+            elif args.headings == "off":
+                headliner = None
+            else:
+                headliner = headings.for_database(conn)
+            count = ingest.reindex(conn, LocalEmbedder(), headliner)
+            print(
+                f"Rebuilt the passages of {count} transcripts "
+                f"{'with' if headliner else 'without'} headings."
+            )
         return 0
 
     with closing(connect_read_only(args.db)) as conn:
@@ -224,6 +244,7 @@ def _sync(args: argparse.Namespace) -> int:
             LocalEmbedder(),
             channel_id,
             ingest.SyncOptions(limit=args.limit, delay_s=args.delay),
+            headings.for_database(conn),
         )
     print(
         f"Done: {result.done} transcripts, {result.no_transcript} without transcript, "
