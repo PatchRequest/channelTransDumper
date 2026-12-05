@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import http.client
 import io
 import json
+import threading
 import urllib.error
 
 import pytest
@@ -164,6 +166,44 @@ def test_client_retries_once_and_reports_failures(monkeypatch):
     outcomes[:] = [io.BytesIO(b'{"answers": {}}')]
     with pytest.raises(rerank.RerankError, match="Unexpected answer"):
         client.score(["q"], [("T", "a")])
+
+    # A connection that breaks while the answer is read is retried like one never made.
+    outcomes[:] = [http.client.IncompleteRead(b""), ConnectionResetError()]
+    with pytest.raises(rerank.RerankError, match="could not be reached"):
+        client.score(["q"], [("T", "a")])
+
+
+def test_client_gives_up_at_the_deadline_and_on_the_first_failure(monkeypatch):
+    release = threading.Event()
+    started = []
+
+    def urlopen(request, timeout):
+        started.append(request)
+        if len(started) == 1:
+            raise urllib.error.HTTPError("u", 401, "x", {}, io.BytesIO(b"no"))
+        release.wait(5)
+        return _answer(1.0)
+
+    monkeypatch.setattr(rerank.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(rerank, "_PARALLEL_REQUESTS", 2)
+    client = rerank.DecisionsReranker("secret")
+    # The failure ends the search at once: the hanging request is not waited for and
+    # the queued ones are never sent.
+    with pytest.raises(rerank.RerankError, match="HTTP 401"):
+        client.score(["q"], [("T", str(i)) for i in range(6)])
+    assert len(started) <= 3
+
+    started[:] = [None]  # no failure this time: every request hangs
+    monkeypatch.setattr(rerank, "_DEADLINE_S", 0.05)
+    with pytest.raises(rerank.RerankError, match="did not answer within"):
+        client.score(["q"], [("T", "a")])
+    release.set()
+
+
+def test_an_unusable_cache_is_reported_as_a_rerank_error(tmp_path):
+    (tmp_path / "cache").mkdir()  # a directory where the cache file should be
+    with pytest.raises(rerank.RerankError, match="score cache"):
+        rerank.CachedReranker(_Counting(), tmp_path / "cache").score(["q"], [("T", "a")])
 
 
 def test_reranking_requires_an_api_key(tmp_path, monkeypatch):

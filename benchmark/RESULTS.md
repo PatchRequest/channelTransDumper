@@ -656,8 +656,11 @@ re-embedding everything.
   | 100 | 0.831 | 0.843 | 0.929 |
 
   100 was chosen for the fact cases (better than 50 in 10 of 21, worse in 4); for
-  sweeps the depths do not differ beyond noise. The test split was measured once,
-  after this choice.
+  sweeps the depths do not differ beyond noise. The depth was chosen on dev only. An
+  exploratory run before the new judgments had looked at test for depths 50 and 200
+  (lower bounds with 9 % and 23 % of the first ten hits unjudged; 50 was better than
+  the plain ranking in every group); test at depth 100 was measured once, after the
+  choice.
 - Repeatability: the same 100 requests sent twice differed in 87 scores, by at most
   0.14 of 2. Recorded runs use the score cache, so they repeat exactly; a run with an
   empty cache will differ slightly.

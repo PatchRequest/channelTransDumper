@@ -7,13 +7,14 @@ Off by default: with it, every search sends its queries and the first
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import sqlite3
 import urllib.error
 import urllib.request
 from collections.abc import Sequence
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from contextlib import closing
 from pathlib import Path
 from typing import Protocol
@@ -42,7 +43,8 @@ _QUESTION = {
 }
 _PARALLEL_REQUESTS = 32
 _REQUEST_TIMEOUT_S = 10
-_ATTEMPTS = 2  # one retry on rate limiting, server errors and timeouts
+_ATTEMPTS = 2  # one retry on rate limiting, server errors and connection failures
+_DEADLINE_S = 30  # for all requests of one search together
 
 
 class RerankError(Exception):
@@ -69,8 +71,21 @@ class DecisionsReranker:
 
     def score(self, queries: Sequence[str], passages: Sequence[tuple[str, str]]) -> list[float]:
         request = "Search queries:\n" + "\n".join(f"- {query}" for query in queries)
-        with ThreadPoolExecutor(_PARALLEL_REQUESTS) as pool:
-            return list(pool.map(lambda passage: self._score(request, *passage), passages))
+        pool = ThreadPoolExecutor(_PARALLEL_REQUESTS)
+        try:
+            futures = [pool.submit(self._score, request, *passage) for passage in passages]
+            done, pending = wait(futures, timeout=_DEADLINE_S, return_when=FIRST_EXCEPTION)
+            for future in done:
+                future.result()  # raises the failure that ended the wait early
+            if pending:
+                raise RerankError(
+                    f"The relevance model did not answer within {_DEADLINE_S} seconds."
+                )
+            return [future.result() for future in futures]
+        finally:
+            # On failure, requests not yet started are dropped; those under way end by
+            # their own timeout without holding up the error.
+            pool.shutdown(wait=False, cancel_futures=True)
 
     def _score(self, request: str, title: str, text: str) -> float:
         body = json.dumps(
@@ -98,7 +113,7 @@ class DecisionsReranker:
                         f"The relevance model answered HTTP {exc.code}: "
                         f"{exc.read(300).decode(errors='replace')}"
                     ) from exc
-            except (urllib.error.URLError, TimeoutError) as exc:
+            except (OSError, http.client.HTTPException) as exc:
                 if attempt == _ATTEMPTS:
                     raise RerankError(f"The relevance model could not be reached: {exc}") from exc
             except (KeyError, TypeError, ValueError) as exc:
@@ -121,18 +136,23 @@ class CachedReranker:
 
     def score(self, queries: Sequence[str], passages: Sequence[tuple[str, str]]) -> list[float]:
         keys = [self._key(queries, passage) for passage in passages]
-        with closing(self._connect()) as conn:
-            known = self._lookup(conn, keys)
-            missing = [index for index, key in enumerate(keys) if key not in known]
-            if missing:
-                scores = self._reranker.score(queries, [passages[index] for index in missing])
-                with conn:
-                    # Another process may have stored a score meanwhile; the first one stays.
-                    conn.executemany(
-                        "INSERT OR IGNORE INTO scores (key, score) VALUES (?, ?)",
-                        [(keys[index], score) for index, score in zip(missing, scores)],
-                    )
+        try:
+            with closing(self._connect()) as conn:
                 known = self._lookup(conn, keys)
+                missing = [index for index, key in enumerate(keys) if key not in known]
+                if missing:
+                    scores = self._reranker.score(
+                        queries, [passages[index] for index in missing]
+                    )
+                    with conn:
+                        # Another process may have stored a score meanwhile; the first stays.
+                        conn.executemany(
+                            "INSERT OR IGNORE INTO scores (key, score) VALUES (?, ?)",
+                            [(keys[index], score) for index, score in zip(missing, scores)],
+                        )
+                    known = self._lookup(conn, keys)
+        except (sqlite3.Error, OSError) as exc:
+            raise RerankError(f"The score cache {self._path} cannot be used: {exc}") from exc
         return [known[key] for key in keys]
 
     def _key(self, queries: Sequence[str], passage: tuple[str, str]) -> bytes:
