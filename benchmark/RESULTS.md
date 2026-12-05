@@ -491,3 +491,181 @@ recorded above = baseline):
   sponsor text.
 - Shorts: 224 of 909 videos, 229 passages. Removing them loses relevant passages and
   does not lift the first hits; a filter by video type is therefore not offered.
+
+## 2026-12-05 – Reranking of the first 100 hits (hybrid_rerank, hybrid_kw_rerank); baseline re-recorded after 442 new judgments
+
+- code: `f6f3efb`
+- snapshot: `2026-11-16-full-v6.db` (10882 passages, created 2026-11-16T11:10:58+00:00)
+- split: dev
+- cases: `benchmark/cases.json`, judgments: `benchmark/judgments.json` (fingerprint `b627a85b9667`)
+- reranker: `typesafe/jev-1.13-20260917` (scores cached next to the snapshot)
+- All cases judged.
+
+| variant | group | cases | nDCG@10 | R@10 | R@50 | R@200 | unjudged@10 | mention_R@50 | mention_R@200 | mention_R@all |
+|---|---|---|---|---|---|---|---|---|---|---|
+| hybrid | fact | 21 | 0.667 | 0.299 | 0.704 | 0.920 | 0.000 |  |  |  |
+| hybrid | fact/de | 7 | 0.575 | 0.269 | 0.596 | 0.911 | 0.000 |  |  |  |
+| hybrid | fact/en | 14 | 0.713 | 0.314 | 0.758 | 0.924 | 0.000 |  |  |  |
+| hybrid | mention | 4 |  |  |  |  |  | 0.447 | 0.647 | 0.861 |
+| hybrid | mention/en | 4 |  |  |  |  |  | 0.447 | 0.647 | 0.861 |
+| hybrid | sweep | 8 | 0.820 | 0.141 | 0.581 | 0.893 | 0.000 |  |  |  |
+| hybrid | sweep/en | 8 | 0.820 | 0.141 | 0.581 | 0.893 | 0.000 |  |  |  |
+| hybrid_rerank | fact | 21 | 0.831 | 0.415 | 0.780 | 0.920 | 0.000 |  |  |  |
+| hybrid_rerank | fact/de | 7 | 0.843 | 0.490 | 0.822 | 0.911 | 0.000 |  |  |  |
+| hybrid_rerank | fact/en | 14 | 0.825 | 0.377 | 0.758 | 0.924 | 0.000 |  |  |  |
+| hybrid_rerank | sweep | 8 | 0.929 | 0.140 | 0.595 | 0.893 | 0.000 |  |  |  |
+| hybrid_rerank | sweep/en | 8 | 0.929 | 0.140 | 0.595 | 0.893 | 0.000 |  |  |  |
+| hybrid_kw | fact | 21 | 0.619 | 0.309 | 0.764 | 0.944 | 0.000 |  |  |  |
+| hybrid_kw | fact/de | 7 | 0.641 | 0.361 | 0.810 | 0.992 | 0.000 |  |  |  |
+| hybrid_kw | fact/en | 14 | 0.609 | 0.283 | 0.740 | 0.920 | 0.000 |  |  |  |
+| hybrid_kw | sweep | 8 | 0.747 | 0.131 | 0.555 | 0.960 | 0.000 |  |  |  |
+| hybrid_kw | sweep/en | 8 | 0.747 | 0.131 | 0.555 | 0.960 | 0.000 |  |  |  |
+| hybrid_kw_rerank | fact | 21 | 0.847 | 0.406 | 0.805 | 0.944 | 0.000 |  |  |  |
+| hybrid_kw_rerank | fact/de | 7 | 0.884 | 0.496 | 0.947 | 0.992 | 0.000 |  |  |  |
+| hybrid_kw_rerank | fact/en | 14 | 0.828 | 0.361 | 0.734 | 0.920 | 0.000 |  |  |  |
+| hybrid_kw_rerank | sweep | 8 | 0.946 | 0.146 | 0.638 | 0.960 | 0.000 |  |  |  |
+| hybrid_kw_rerank | sweep/en | 8 | 0.946 | 0.146 | 0.638 | 0.960 | 0.000 |  |  |  |
+| semantic | fact | 21 | 0.657 | 0.294 | 0.691 | 0.910 | 0.000 |  |  |  |
+| semantic | fact/de | 7 | 0.569 | 0.269 | 0.590 | 0.896 | 0.000 |  |  |  |
+| semantic | fact/en | 14 | 0.700 | 0.307 | 0.742 | 0.918 | 0.000 |  |  |  |
+| semantic | mention | 4 |  |  |  |  |  | 0.266 | 0.553 | 0.695 |
+| semantic | mention/en | 4 |  |  |  |  |  | 0.266 | 0.553 | 0.695 |
+| semantic | sweep | 8 | 0.773 | 0.133 | 0.536 | 0.884 | 0.000 |  |  |  |
+| semantic | sweep/en | 8 | 0.773 | 0.133 | 0.536 | 0.884 | 0.000 |  |  |  |
+| fts_any | fact | 21 | 0.303 | 0.173 | 0.387 | 0.559 | 0.000 |  |  |  |
+| fts_any | fact/de | 7 | 0.009 | 0.010 | 0.070 | 0.154 | 0.000 |  |  |  |
+| fts_any | fact/en | 14 | 0.450 | 0.255 | 0.546 | 0.761 | 0.000 |  |  |  |
+| fts_any | mention | 4 |  |  |  |  |  | 0.466 | 0.585 | 0.790 |
+| fts_any | mention/en | 4 |  |  |  |  |  | 0.466 | 0.585 | 0.790 |
+| fts_any | sweep | 8 | 0.543 | 0.110 | 0.367 | 0.576 | 0.000 |  |  |  |
+| fts_any | sweep/en | 8 | 0.543 | 0.110 | 0.367 | 0.576 | 0.000 |  |  |  |
+| mentions | mention | 4 |  |  |  |  |  | 0.466 | 0.585 | 0.745 |
+| mentions | mention/en | 4 |  |  |  |  |  | 0.466 | 0.585 | 0.745 |
+| mentions_spelled | mention | 4 |  |  |  |  |  | 0.474 | 0.659 | 0.952 |
+| mentions_spelled | mention/en | 4 |  |  |  |  |  | 0.474 | 0.659 | 0.952 |
+
+## 2026-12-05 – Reranking of the first 100 hits (hybrid_rerank, hybrid_kw_rerank); baseline re-recorded after 442 new judgments
+
+- code: `f6f3efb`
+- snapshot: `2026-11-16-full-v6.db` (10882 passages, created 2026-11-16T11:10:58+00:00)
+- split: test
+- cases: `benchmark/cases.json`, judgments: `benchmark/judgments.json` (fingerprint `b627a85b9667`)
+- reranker: `typesafe/jev-1.13-20260917` (scores cached next to the snapshot)
+- All cases judged.
+
+| variant | group | cases | nDCG@10 | R@10 | R@50 | R@200 | unjudged@10 | mention_R@50 | mention_R@200 | mention_R@all |
+|---|---|---|---|---|---|---|---|---|---|---|
+| hybrid | fact | 20 | 0.689 | 0.396 | 0.783 | 0.921 | 0.000 |  |  |  |
+| hybrid | fact/de | 8 | 0.570 | 0.407 | 0.742 | 0.873 | 0.000 |  |  |  |
+| hybrid | fact/en | 12 | 0.768 | 0.388 | 0.811 | 0.953 | 0.000 |  |  |  |
+| hybrid | mention | 4 |  |  |  |  |  | 0.212 | 0.497 | 0.805 |
+| hybrid | mention/en | 4 |  |  |  |  |  | 0.212 | 0.497 | 0.805 |
+| hybrid | sweep | 8 | 0.879 | 0.162 | 0.553 | 0.893 | 0.000 |  |  |  |
+| hybrid | sweep/de | 4 | 0.822 | 0.146 | 0.499 | 0.860 | 0.000 |  |  |  |
+| hybrid | sweep/en | 4 | 0.936 | 0.178 | 0.607 | 0.926 | 0.000 |  |  |  |
+| hybrid_rerank | fact | 20 | 0.819 | 0.425 | 0.793 | 0.921 | 0.000 |  |  |  |
+| hybrid_rerank | fact/de | 8 | 0.748 | 0.465 | 0.746 | 0.873 | 0.000 |  |  |  |
+| hybrid_rerank | fact/en | 12 | 0.867 | 0.398 | 0.825 | 0.953 | 0.000 |  |  |  |
+| hybrid_rerank | sweep | 8 | 0.989 | 0.175 | 0.635 | 0.893 | 0.000 |  |  |  |
+| hybrid_rerank | sweep/de | 4 | 0.988 | 0.169 | 0.593 | 0.860 | 0.000 |  |  |  |
+| hybrid_rerank | sweep/en | 4 | 0.989 | 0.182 | 0.677 | 0.926 | 0.000 |  |  |  |
+| hybrid_kw | fact | 20 | 0.731 | 0.430 | 0.852 | 0.961 | 0.000 |  |  |  |
+| hybrid_kw | fact/de | 8 | 0.766 | 0.493 | 0.899 | 0.958 | 0.000 |  |  |  |
+| hybrid_kw | fact/en | 12 | 0.707 | 0.389 | 0.821 | 0.963 | 0.000 |  |  |  |
+| hybrid_kw | sweep | 8 | 0.898 | 0.174 | 0.641 | 0.991 | 0.000 |  |  |  |
+| hybrid_kw | sweep/de | 4 | 0.920 | 0.169 | 0.645 | 0.997 | 0.000 |  |  |  |
+| hybrid_kw | sweep/en | 4 | 0.876 | 0.178 | 0.637 | 0.985 | 0.000 |  |  |  |
+| hybrid_kw_rerank | fact | 20 | 0.874 | 0.459 | 0.853 | 0.961 | 0.000 |  |  |  |
+| hybrid_kw_rerank | fact/de | 8 | 0.870 | 0.520 | 0.880 | 0.958 | 0.000 |  |  |  |
+| hybrid_kw_rerank | fact/en | 12 | 0.877 | 0.418 | 0.835 | 0.963 | 0.000 |  |  |  |
+| hybrid_kw_rerank | sweep | 8 | 0.989 | 0.175 | 0.705 | 0.991 | 0.000 |  |  |  |
+| hybrid_kw_rerank | sweep/de | 4 | 0.989 | 0.169 | 0.690 | 0.997 | 0.000 |  |  |  |
+| hybrid_kw_rerank | sweep/en | 4 | 0.989 | 0.182 | 0.719 | 0.985 | 0.000 |  |  |  |
+| semantic | fact | 20 | 0.657 | 0.365 | 0.767 | 0.920 | 0.000 |  |  |  |
+| semantic | fact/de | 8 | 0.540 | 0.366 | 0.735 | 0.873 | 0.000 |  |  |  |
+| semantic | fact/en | 12 | 0.735 | 0.364 | 0.789 | 0.951 | 0.000 |  |  |  |
+| semantic | mention | 4 |  |  |  |  |  | 0.190 | 0.412 | 0.610 |
+| semantic | mention/en | 4 |  |  |  |  |  | 0.190 | 0.412 | 0.610 |
+| semantic | sweep | 8 | 0.846 | 0.152 | 0.530 | 0.886 | 0.000 |  |  |  |
+| semantic | sweep/de | 4 | 0.803 | 0.143 | 0.499 | 0.849 | 0.000 |  |  |  |
+| semantic | sweep/en | 4 | 0.889 | 0.162 | 0.560 | 0.923 | 0.000 |  |  |  |
+| fts_any | fact | 20 | 0.307 | 0.160 | 0.420 | 0.532 | 0.000 |  |  |  |
+| fts_any | fact/de | 8 | 0.007 | 0.031 | 0.031 | 0.047 | 0.000 |  |  |  |
+| fts_any | fact/en | 12 | 0.508 | 0.247 | 0.679 | 0.856 | 0.000 |  |  |  |
+| fts_any | mention | 4 |  |  |  |  |  | 0.215 | 0.527 | 0.964 |
+| fts_any | mention/en | 4 |  |  |  |  |  | 0.215 | 0.527 | 0.964 |
+| fts_any | sweep | 8 | 0.384 | 0.084 | 0.336 | 0.513 | 0.000 |  |  |  |
+| fts_any | sweep/de | 4 | 0.195 | 0.028 | 0.142 | 0.219 | 0.000 |  |  |  |
+| fts_any | sweep/en | 4 | 0.574 | 0.140 | 0.530 | 0.808 | 0.000 |  |  |  |
+| mentions | mention | 4 |  |  |  |  |  | 0.197 | 0.384 | 0.569 |
+| mentions | mention/en | 4 |  |  |  |  |  | 0.197 | 0.384 | 0.569 |
+| mentions_spelled | mention | 4 |  |  |  |  |  | 0.197 | 0.384 | 0.572 |
+| mentions_spelled | mention/en | 4 |  |  |  |  |  | 0.197 | 0.384 | 0.572 |
+
+## 2026-12-05 – Notes: BGE-M3 embeddings and reranking, measured outside `evaluate`
+
+One-off scripts on `2026-11-16-full-v6`. Figures marked "before the new judgments"
+used the judgments of fingerprint `299a49f421cc`; unjudged hits count as not relevant.
+
+**BGE-M3 embeddings instead of embeddinggemma-300m** (before the new judgments). A copy
+of the snapshot with all 10,882 passages embedded by `BAAI/bge-m3` (hosted, 1024
+dimensions, document = video title + text, no instruction prefixes; duplicate links
+recomputed), `semantic` variant:
+
+| split | group | cases | nDCG@10 gemma | nDCG@10 bge-m3 | R@200 gemma | R@200 bge-m3 | unjudged@10 bge-m3 |
+|---|---|---|---|---|---|---|---|
+| dev | fact/de | 7 | 0.589 | 0.400 | 0.904 | 0.815 | 0.357 |
+| dev | fact/en | 14 | 0.717 | 0.559 | 0.908 | 0.847 | 0.164 |
+| dev | sweep/en | 8 | 0.773 | 0.575 | 0.879 | 0.731 | 0.163 |
+| test | fact/de | 8 | 0.544 | 0.381 | 0.880 | 0.790 | 0.388 |
+| test | fact/en | 12 | 0.765 | 0.698 | 0.947 | 0.907 | 0.100 |
+| test | sweep/de | 4 | 0.803 | 0.442 | 0.850 | 0.668 | 0.375 |
+| test | sweep/en | 4 | 0.889 | 0.725 | 0.919 | 0.860 | 0.025 |
+
+No sign of an improvement, but not a verdict either: the judgments were pooled from
+rankings of the current model, and up to 39 % of BGE-M3's first ten hits are unjudged (German cases most).
+With unjudged hits removed from the rankings it still scored lower in every group
+(e.g. test fact/de 0.484 against 0.544), and it reached fewer of the known relevant
+passages within 200 hits everywhere. Its hits were not judged; other document formats
+were not tried. Not pursued, since a change of model means a schema step and
+re-embedding everything.
+
+**Reranking with typesafe/jev-1.13: choices behind `hybrid_rerank`.**
+
+- Instructions (dev, first 50 hybrid hits reranked, before the new judgments; hybrid
+  itself: fact 0.685, sweep 0.820). The instructions that became `rerank.py` (a 0–2
+  scale worded like the judging rubric) gave fact 0.775 / sweep 0.928 with 11 % / 4 %
+  of the first ten hits unjudged; a plain five-step "how useful is this result" scale
+  0.728 / 0.845; a yes/no question 0.733 / 0.873; the rubric scale without the video
+  title 0.765 / 0.869. All beat the plain ranking; the gain of the shipped
+  instructions over the others may partly be agreement with the judges' rubric.
+- Several queries (dev, `hybrid_kw` candidates): grading against the question alone
+  and against question plus keyword query listed as one request gave the same result
+  within noise (fact 0.802 / 0.789, sweep 0.961 / 0.962). The request therefore lists
+  all queries.
+- Mixing the model score with the original rank (weights 0.2 and 0.4) changed fact
+  nDCG@10 by 0.01–0.03 and was not adopted.
+- Depth (dev, after the first judging round covered the first ten hits of every
+  depth, so unjudged@10 = 0):
+
+  | reranked hits | fact nDCG@10 | fact/de nDCG@10 | sweep nDCG@10 |
+  |---|---|---|---|
+  | none (hybrid) | 0.667 | 0.575 | 0.820 |
+  | 30 | 0.770 | 0.710 | 0.952 |
+  | 50 | 0.755 | 0.686 | 0.938 |
+  | 100 | 0.831 | 0.843 | 0.929 |
+
+  100 was chosen for the fact cases (better than 50 in 10 of 21, worse in 4); for
+  sweeps the depths do not differ beyond noise. The test split was measured once,
+  after this choice.
+- Repeatability: the same 100 requests sent twice differed in 87 scores, by at most
+  0.14 of 2. Recorded runs use the score cache, so they repeat exactly; a run with an
+  empty cache will differ slightly.
+- Per case, nDCG@10 of `hybrid_rerank` against `hybrid` (better/same/worse): dev fact
+  15/1/5, dev sweep 6/1/1, test fact 14/1/5, test sweep 7/1/0. Fact R@50 of the
+  reranked variants is a lower bound: 37–39 % of their first 50 hits are unjudged
+  (sweeps: none).
+- Judging: 442 new judgments in two rounds by Claude Opus 5.5 agents, the model of the
+  earlier rounds. Controls 4/4; spans graded twice agreed in 43 of 49 and 12 of 15;
+  of 100 already judged spans mixed in blind, 85 got the stored grade, 9 a higher and
+  6 a lower one, none two grades apart.

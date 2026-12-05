@@ -119,7 +119,7 @@ its word 5-grams recur) is folded into that hit and listed under `duplicates`, s
 page shows distinct statements. `--offset` pages through the same ranking;
 `--since`/`--until` (upload dates, `YYYY-MM-DD`, inclusive) restrict it to a period. For research that must not miss anything on a topic, add a short keyword
 query next to the question and keep paging: in the benchmark this raised the share of
-known relevant passages within 200 hits from 0.89 to 0.97–0.99 (its effect on the first
+known relevant passages within 200 hits from 0.89 to 0.96–0.99 (its effect on the first
 ten hits was inconsistent between the two case splits).
 
 **Everything about a named thing.** `mentions` returns every passage naming one of the
@@ -145,6 +145,15 @@ ranking against the queries and re-sorts them; each hit then carries its `rerank
 (0 = not relevant, 2 = gives what was asked for). Hits beyond the first 100 keep
 their place.
 
+In the benchmark (held-out test split) this raised the quality of the first ten hits
+(nDCG@10) from 0.69 to 0.82 for specific questions and from 0.88 to 0.99 for
+"everything on a topic"; for German questions on the English transcripts from 0.57 to
+0.75. It was better than the plain ranking in 21 of 28 test cases and worse in 5. The
+instructions the model works from are close to the rubric the benchmark's judges use,
+so part of this gain may be agreement with that rubric; a differently worded
+instruction gained about half as much on specific questions in a comparison on the
+development cases. Details are in `benchmark/RESULTS.md`.
+
 It is off by default because it gives up the local operation: every reranked search
 sends its queries and those 100 passages (video title and text) to OpenRouter, needs
 network access and an API key, and adds about a second and roughly $0.002 per search.
@@ -157,23 +166,28 @@ search and repeated searches see the same order.
 ## Search quality
 
 Measured with the benchmark in `benchmark/` (65 cases on two falconry channels, about
-4,100 relevance-judged passages; held-out test split, repeated speech counted once).
+4,600 relevance-judged passages; held-out test split, repeated speech counted once).
 Relevance was judged for the passages any tested search variant ranked in its top 30
 (questions) or top 50 (topics), so the shares below are of the *known* relevant
 passages:
 
 | | first 10 hits (nDCG@10) | known relevant passages within 50 / 200 hits |
 |---|---|---|
-| Specific questions | 0.71 | 81 % / 92 % |
-| "Everything on a topic" | 0.88 | 65 % / 89 % |
+| Specific questions | 0.69 | 78 % / 92 % |
+| "Everything on a topic" | 0.88 | 55 % / 89 % |
+| Specific questions, with `--rerank` | 0.82 | 79 % / 92 % |
+| "Everything on a topic", with `--rerank` | 0.99 | 64 % / 89 % |
+
+For specific questions the reranked top 50 were only judged down to rank 10, so their
+share within 50 hits is a lower bound.
 
 For broad topics there are many more relevant passages than were judged: in a sample
 of three topic cases, hybrid ranks 51–200 still held an estimated 50–125 relevant
 passages each that no variant had ranked in its top 50. Thorough research on a broad
 topic therefore means paging far, adding a keyword query, and using `find_mentions`
 for the names involved. Every run, and the ideas that were measured and dropped (a
-cross-encoder reranker, weighted keyword fusion, chapter titles, video descriptions, a
-shorts filter), are in `benchmark/RESULTS.md`.
+local cross-encoder reranker, BGE-M3 embeddings, weighted keyword fusion, chapter
+titles, video descriptions, a shorts filter), are in `benchmark/RESULTS.md`.
 
 ## MCP server for agents
 
